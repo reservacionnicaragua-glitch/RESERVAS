@@ -106,7 +106,9 @@
   .srv.sel { border-color: var(--tinta); box-shadow: inset 0 0 0 1px var(--tinta); }
   .srv-img { aspect-ratio: 1; background: var(--nude); position: relative; display: grid; place-items: center; }
   .srv-img .mono { font-family: var(--titulo); font-style: italic; font-size: 2.2rem; color: color-mix(in srgb, var(--tinta) 38%, var(--nude)); }
-  .srv-foto { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; display: block; }
+  /* Con foto, el recuadro toma la forma de la foto: se ve entera y a todo el ancho de la tarjeta. */
+  .srv-img:has(.srv-foto) { aspect-ratio: auto; display: block; }
+  .srv-foto { width: 100%; height: auto; max-height: 420px; object-fit: contain; display: block; }
   /* Tocar la tarjeta elige el servicio; las fotos se abren con este botón pequeño. */
   .srv .mini { position: absolute; right: 6px; bottom: 6px; display: inline-flex; align-items: center; gap: 4px; min-height: 30px; padding: 3px 8px; border: 0; border-radius: 2px;
     background: color-mix(in srgb, var(--tinta) 84%, transparent); color: var(--fondo); font: inherit; font-size: .76rem; cursor: zoom-in; }
@@ -126,9 +128,10 @@
   .marca .si, .srv.sel .marca .no { display: none; } .srv.sel .marca .si { display: inline; }
 
   /* ---------- Galería ---------- */
-  .gal { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 3px; margin-top: var(--e4); }
-  .gal button { padding: 0; border: 0; background: var(--nude); overflow: hidden; aspect-ratio: 1; cursor: zoom-in; }
-  .gal img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  /* Galería en columnas: cada foto completa, con su forma real. */
+  .gal { columns: 2; column-gap: 6px; margin-top: var(--e4); }
+  .gal button { display: block; width: 100%; padding: 0; margin: 0 0 6px; border: 0; background: var(--nude); cursor: zoom-in; break-inside: avoid; }
+  .gal img { width: 100%; height: auto; display: block; }
   #visor { position: fixed; inset: 0; background: color-mix(in srgb, #15100e 96%, transparent); display: flex; flex-direction: column; align-items: center; justify-content: center; z-index: 9; padding: var(--e4); padding-bottom: calc(var(--e4) + env(safe-area-inset-bottom)); }
   #visor img { max-width: 100%; max-height: 72vh; }
   #visor p { color: #FAF7F2; margin: var(--e3) 0; text-align: center; font-size: .95rem; }
@@ -206,7 +209,7 @@
   /* ---------- Tableta y computadora ---------- */
   @media (min-width: 600px) {
     .grilla { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--e4); }
-    .gal { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; }
+    .gal { columns: 3; column-gap: 8px; } .gal button { margin-bottom: 8px; }
     .horas-grupo { grid-template-columns: repeat(4, minmax(0, 1fr)); }
     .hero-img { margin: 0; border-radius: var(--radio); order: 0; }
     .hero-img img { max-height: 560px; }
@@ -223,7 +226,7 @@
     .hero { grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); align-items: center; gap: var(--e6); padding-top: var(--e6); }
     .hero-acc .btn { flex: 0 0 auto; }
     .grilla { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-    .gal { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+    .gal { columns: 4; }
     .agenda { grid-template-columns: 380px minmax(0, 1fr); gap: var(--e6); align-items: start; }
     .cierre { grid-template-columns: minmax(0, 1fr) 380px; gap: var(--e6); align-items: start; }
     .cierre .lado { position: sticky; top: calc(var(--alto-cab) + var(--e4)); }
