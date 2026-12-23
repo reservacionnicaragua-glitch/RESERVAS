@@ -2,103 +2,178 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="manifest" href="manifest-admin.webmanifest">
-<meta name="theme-color" content="#b83b6a">
+<meta name="theme-color" content="#FAF7F2">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700&family=Playfair+Display:ital,wght@0,500;0,600;1,500&display=swap" rel="stylesheet">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <link rel="apple-touch-icon" href="icon-192.png">
 <meta name="robots" content="noindex">
 <title>Panel del salón</title>
 <style>
-  :root { --c: #b83b6a; --tinta: #2b2230; --fondo: #fbf6f8; --tarjeta: #ffffff; --sobre: #ffffff;
-    --gris: color-mix(in srgb, var(--tinta) 62%, var(--fondo)); --linea: color-mix(in srgb, var(--tinta) 14%, var(--fondo)); --ok: #1f8a5b; --mal: #c0392b; --aviso: #b7791f; }
+  /* ---------- Sistema visual (el mismo de la página de reservas) ----------
+     Marfil, rosa nude, terracota, café y blanco. Playfair Display en títulos, DM Sans en lo demás. */
+  :root {
+    --fondo: #FAF7F2; --tarjeta: #FFFFFF; --tinta: #302824; --c: #302824; --sobre: #FAF7F2; --acento: #B78D7A;
+    --nude: color-mix(in srgb, var(--acento) 34%, var(--fondo));
+    --gris: color-mix(in srgb, var(--tinta) 64%, var(--fondo));
+    --linea: color-mix(in srgb, var(--tinta) 16%, var(--fondo));
+    --borde: color-mix(in srgb, var(--tinta) 30%, var(--fondo));
+    --ok: #2f6b4f; --mal: #a8372b; --aviso: #8a5a14; --hecho: #52606d;
+    --titulo: "Playfair Display", Georgia, "Times New Roman", serif;
+    --texto: "DM Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    --radio: 4px; --alto-nav: 60px; --lado: 216px;
+  }
   * { box-sizing: border-box; }
-  body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: var(--tinta); background: var(--fondo); line-height: 1.4; }
-  main { max-width: 720px; margin: 0 auto; padding: 0 14px 96px; }
-  .top { display: flex; align-items: center; gap: 10px; padding: 14px 0 6px; }
-  .top img { width: 40px; height: 40px; border-radius: 50%; object-fit: cover; }
-  .top h1 { font-size: 1.15rem; margin: 0; flex: 1; }
-  h2 { font-size: 1rem; margin: 22px 0 8px; display: flex; align-items: center; gap: 8px; }
-  h2 .n { background: var(--aviso); color: #fff; border-radius: 999px; padding: 1px 9px; font-size: .8rem; }
-  h3 { font-size: .76rem; text-transform: uppercase; letter-spacing: .08em; color: var(--gris); margin: 18px 0 6px; }
-  .estado { padding: 10px 14px; border-radius: 12px; font-weight: 600; background: var(--tarjeta); border: 1px solid var(--linea); margin-top: 8px; }
-  .estado.ocupada { background: #fff7e6; border-color: #f0d59a; color: #2b2230; }
-  .alerta { color: #2b2230; padding: 10px 14px; border-radius: 12px; background: #fdecea; border: 1px solid #f3c1bb; margin-top: 8px; font-size: .92rem; }
-  .cita, .fila { background: var(--tarjeta); border: 1px solid var(--linea); border-radius: 14px; padding: 12px 14px; margin-bottom: 8px; }
-  .cita.apagada { opacity: .6; }
-  .cita .l1 { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
-  .cita .l1 b { font-size: 1.02rem; }
-  .cita p { margin: 3px 0; font-size: .92rem; }
+  body { margin: 0; font-family: var(--texto); color: var(--tinta); background: var(--fondo); line-height: 1.45; overflow-x: hidden; -webkit-text-size-adjust: 100%; }
+  main { max-width: 760px; margin: 0 auto; padding: 0 16px calc(var(--alto-nav) + 40px + env(safe-area-inset-bottom)); }
+  .ico { width: 1.15em; height: 1.15em; flex: none; stroke: currentColor; fill: none; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; vertical-align: -.2em; }
+  .oculto, .asistente .solo-duena { display: none !important; }
   .gris { color: var(--gris); }
-  .insignia { display: inline-block; padding: 2px 10px; border-radius: 999px; font-weight: 700; font-size: .76rem; color: #fff; background: var(--gris); white-space: nowrap; }
-  .insignia.pendiente { background: var(--aviso); } .insignia.aprobada { background: var(--ok); } .insignia.facturada { background: #3a6ea5; }
-  .insignia.rechazada, .insignia.cancelada, .insignia.no_asistio { background: var(--mal); } .insignia.venta { background: #3a6ea5; }
-  #cumples { margin-top: 14px; }
-  .cumple { padding: 10px 14px; border-radius: 12px; background: var(--tarjeta); border: 1px dashed var(--c); margin-top: 8px; display: flex; gap: 8px; align-items: center; }
-  .prod { display: grid; grid-template-columns: 1fr 76px; gap: 8px; align-items: center; margin-bottom: 6px; }
-  .botones { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
-  button, .b { font: inherit; cursor: pointer; border-radius: 10px; border: 1.5px solid var(--linea); background: var(--tarjeta); color: var(--tinta); padding: 8px 12px; font-weight: 600; text-decoration: none; display: inline-block; }
-  .pri { background: var(--c); border-color: var(--c); color: var(--sobre); } .ok { background: var(--ok); border-color: var(--ok); color: #fff; }
-  .wa { background: #1fa855; border-color: #1fa855; color: #fff; } .mal { color: var(--mal); border-color: #e6b5af; }
-  .ancho { display: block; width: 100%; padding: 13px; text-align: center; margin-top: 10px; }
+  .error { color: var(--mal); font-weight: 500; min-height: 1.3em; margin: 8px 0 0; }
+
+  /* ---------- Encabezado y títulos ---------- */
+  .top { display: flex; align-items: center; gap: 12px; padding: calc(14px + env(safe-area-inset-top)) 0 12px; border-bottom: 1px solid var(--linea); margin-bottom: 12px; }
+  .top img { width: 38px; height: 38px; border-radius: 50%; object-fit: cover; }
+  .top h1 { font-family: var(--titulo); font-weight: 600; font-size: 1.3rem; line-height: 1.15; margin: 0; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  h2 { font-family: var(--titulo); font-weight: 500; font-size: 1.4rem; line-height: 1.15; margin: 32px 0 12px; display: flex; align-items: center; gap: 10px; }
+  section > h2:first-child { margin-top: 8px; }
+  h2 .n { font-family: var(--texto); background: var(--aviso); color: #fff; border-radius: 2px; padding: 1px 8px; font-size: .82rem; font-weight: 500; }
+  h3 { font-family: var(--titulo); font-style: italic; font-weight: 500; font-size: 1.08rem; margin: 26px 0 10px; padding-bottom: 6px; border-bottom: 1px solid var(--linea); }
+
+  /* ---------- Botones y campos ---------- */
+  button, .b { font: inherit; font-weight: 500; cursor: pointer; border-radius: var(--radio); border: 1px solid var(--borde); background: var(--tarjeta); color: var(--tinta);
+    padding: 9px 13px; min-height: 40px; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+  .pri { background: var(--c); border-color: var(--c); color: var(--sobre); }
+  .ok { background: var(--ok); border-color: var(--ok); color: #fff; }
+  .wa { background: var(--c); border-color: var(--c); color: var(--sobre); }
+  .mal { color: var(--mal); border-color: color-mix(in srgb, var(--mal) 45%, var(--fondo)); background: transparent; }
+  .ancho { display: flex; width: 100%; min-height: 48px; padding: 12px; text-align: center; margin-top: 10px; }
   button:disabled { opacity: .5; cursor: wait; }
-  button:focus-visible, input:focus, select:focus, textarea:focus { outline: 3px solid color-mix(in srgb, var(--c) 35%, transparent); outline-offset: 1px; }
+  @media (hover: hover) { button:not(:disabled):not(.pri):not(.ok):not(.wa):hover, .b:not(.wa):not(.pri):hover { background: var(--nude); } }
+  button:focus-visible, .b:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, [tabindex]:focus-visible { outline: 2px solid var(--acento); outline-offset: 2px; }
+  label { display: block; font-size: .88rem; font-weight: 500; margin: 14px 0 5px; }
+  input, select, textarea { min-width: 0; width: 100%; min-height: 44px; padding: 10px 11px; border: 1px solid var(--borde); border-radius: var(--radio); font: inherit; background: var(--tarjeta); color: inherit; }
+  textarea { resize: vertical; min-height: 78px; }
+  input[type=checkbox] { width: 19px; min-height: 19px; height: 19px; padding: 0; margin: 0 6px 0 0; accent-color: var(--c); vertical-align: -4px; }
+  input[type=color] { padding: 3px; height: 44px; }
+  .dos { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; }
+  .tres { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) minmax(0, 1fr) auto; gap: 6px; align-items: center; margin-bottom: 6px; }
+  .tres select, .tres input { padding-left: 8px; padding-right: 2px; } .tres button { padding: 8px 10px; min-width: 40px; }
+  .tres > span { display: inline-flex; gap: 4px; }
+  .botones { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
   .nav-dia { display: flex; align-items: center; gap: 6px; }
   .nav-dia input { flex: 1; }
-  label { display: block; font-size: .84rem; font-weight: 600; margin: 12px 0 3px; }
-  input, select, textarea { min-width: 0; width: 100%; padding: 10px; border: 1.5px solid var(--linea); border-radius: 10px; font: inherit; background: var(--tarjeta); color: inherit; }
-  input[type=checkbox] { width: auto; } input[type=color] { padding: 2px; height: 42px; }
-  .dos { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; } .tres select, .tres input { padding-left: 7px; padding-right: 2px; } .tres button { padding: 8px 9px; }
-  .tres { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) minmax(0, 1fr) auto; gap: 6px; align-items: center; margin-bottom: 6px; }
-  .tabs { position: fixed; left: 0; right: 0; bottom: 0; background: var(--tarjeta); border-top: 1px solid var(--linea); display: flex; justify-content: center; padding-bottom: env(safe-area-inset-bottom); z-index: 3; }
-  .tabs button { flex: 1; max-width: 150px; border: 0; border-radius: 0; padding: 13px 2px; font-size: .88rem; color: var(--gris); border-top: 3px solid transparent; }
-  .tabs button.act { color: var(--c); border-top-color: var(--c); }
-  .oculto, .asistente .solo-duena { display: none !important; }
-  .cal { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; margin-top: 8px; }
-  .cal .cab { text-align: center; font-size: .72rem; color: var(--gris); font-weight: 700; padding: 2px 0; }
-  .cal button { padding: 6px 0 5px; min-height: 54px; display: flex; flex-direction: column; align-items: center; gap: 3px; border-radius: 10px; }
-  .cal button.hoy { border-color: var(--c); border-width: 2px; } .cal button.sel { background: color-mix(in srgb, var(--c) 18%, var(--tarjeta)); border-color: var(--c); }
-  .cal button.cerrado { opacity: .5; }
-  .pts { display: flex; gap: 2px; flex-wrap: wrap; justify-content: center; } .pts i, .leyenda i { font-style: normal; font-size: .66rem; font-weight: 800; color: #fff; border-radius: 999px; min-width: 16px; padding: 0 4px; line-height: 16px; text-align: center; display: inline-block; }
-  i.pa { background: var(--ok); } i.pp { background: var(--aviso); } i.pf { background: #3a6ea5; }
-  .leyenda { font-size: .82rem; color: var(--gris); display: flex; gap: 12px; flex-wrap: wrap; margin: 8px 0 0; }
-  .kpis.tres-k { grid-template-columns: repeat(3, minmax(0, 1fr)); } .kpis.tres-k div { padding: 10px; } .kpis.tres-k b { font-size: 1.5rem; } .kpis.tres-k span { font-size: .78rem; }
-  .temas { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0; } .temas button { display: flex; align-items: center; gap: 6px; padding: 6px 10px; }
-  .temas i { width: 16px; height: 16px; border-radius: 50%; border: 1px solid rgba(0,0,0,.25); }
-  .colores { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; } .colores label { margin-top: 6px; font-size: .78rem; }
-  @media (max-width: 380px) { .horario { grid-template-columns: 88px minmax(0, 1fr) minmax(0, 1fr); gap: 5px; } .horario input { padding: 9px 4px; } .colores { grid-template-columns: repeat(2, 1fr); } .tabs button { font-size: .8rem; } main { padding-left: 10px; padding-right: 10px; } }
-  textarea { resize: vertical; min-height: 74px; }
-  .chequeo { display: flex; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--linea); } .chequeo i { font-style: normal; font-weight: 800; width: 1.2em; }
-  .chequeo.bien i { color: var(--ok); } .chequeo.mal i { color: var(--mal); }
-  #modal { position: fixed; inset: 0; background: rgba(30,18,26,.55); z-index: 5; display: flex; align-items: flex-end; justify-content: center; }
-  #modal .caja { background: var(--tarjeta); width: 100%; max-width: 560px; max-height: 94vh; overflow: auto; border-radius: 18px 18px 0 0; padding: 18px 16px 24px; }
-  @media (min-width: 600px) { #modal { align-items: center; } #modal .caja { border-radius: 18px; } }
-  .caja h2 { margin-top: 0; justify-content: space-between; }
-  .x { border: 0; font-size: 1.3rem; padding: 2px 8px; }
-  .cuenta { background: var(--fondo); border-radius: 12px; padding: 12px; margin-top: 10px; }
+  .nav-dia button { min-width: 44px; min-height: 44px; }
+  .x { border: 0; background: none; padding: 4px; min-height: 36px; min-width: 36px; }
+
+  /* ---------- Tarjetas, listas y estados ---------- */
+  .estado { padding: 12px 14px; border-radius: var(--radio); font-weight: 500; background: var(--tarjeta); border: 1px solid var(--linea); border-left: 3px solid var(--ok); }
+  .estado.ocupada { border-left-color: var(--aviso); background: color-mix(in srgb, var(--aviso) 9%, var(--tarjeta)); }
+  .alerta { padding: 11px 14px; border-radius: var(--radio); background: color-mix(in srgb, var(--mal) 8%, var(--tarjeta)); border: 1px solid color-mix(in srgb, var(--mal) 30%, var(--fondo)); border-left: 3px solid var(--mal); margin-bottom: 8px; font-size: .94rem; }
+  .cita, .fila { background: var(--tarjeta); border: 1px solid var(--linea); border-radius: var(--radio); padding: 13px 14px; margin-bottom: 8px; }
+  .cita.apagada { opacity: .62; }
+  .cita .l1 { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
+  .cita .l1 b { font-size: 1.02rem; font-variant-numeric: tabular-nums; }
+  .cita p { margin: 4px 0; font-size: .94rem; }
+  .insignia { display: inline-block; padding: 2px 9px; border-radius: 2px; font-weight: 500; font-size: .78rem; color: #fff; background: var(--gris); white-space: nowrap; }
+  .insignia.pendiente { background: var(--aviso); } .insignia.aprobada { background: var(--ok); } .insignia.facturada, .insignia.venta { background: var(--hecho); }
+  .insignia.rechazada, .insignia.cancelada, .insignia.no_asistio { background: var(--mal); }
+  #cumples { margin-top: 14px; }
+  .cumple { padding: 11px 14px; border-radius: var(--radio); background: var(--nude); margin-top: 8px; display: flex; gap: 10px; align-items: center; }
+  .prod { display: grid; grid-template-columns: 1fr 78px; gap: 8px; align-items: center; margin-bottom: 6px; }
+  .cuenta { background: color-mix(in srgb, var(--nude) 55%, var(--fondo)); border-radius: var(--radio); padding: 13px 14px; margin-top: 12px; }
   .cuenta div { display: flex; justify-content: space-between; gap: 10px; padding: 2px 0; }
-  .cuenta div > :last-child { white-space: nowrap; text-align: right; }
-  .cuenta .grande { font-size: 1.25rem; font-weight: 800; } .cuenta .falta { color: var(--mal); } .cuenta .vuelto { color: var(--ok); }
-  table { width: 100%; border-collapse: collapse; background: var(--tarjeta); border-radius: 12px; overflow: hidden; border: 1px solid var(--linea); }
-  th, td { padding: 8px 10px; text-align: left; border-bottom: 1px solid var(--linea); font-size: .92rem; } td.d, th.d { text-align: right; }
-  .kpis { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; } .kpis div { background: var(--tarjeta); border: 1px solid var(--linea); border-radius: 12px; padding: 12px; }
-  .kpis b { display: block; font-size: 1.3rem; }
-  .fotos { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 8px; margin-top: 6px; }
-  .fotos figure { margin: 0; position: relative; } .fotos img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 10px; display: block; }
-  .fotos figure button { position: absolute; top: 4px; right: 4px; padding: 1px 8px; border: 0; background: rgba(0,0,0,.65); color: #fff; }
+  .cuenta div > :last-child { white-space: nowrap; text-align: right; font-variant-numeric: tabular-nums; }
+  .cuenta .grande { font-size: 1.22rem; font-weight: 700; padding-top: 6px; } .cuenta .falta { color: var(--mal); } .cuenta .vuelto { color: var(--ok); }
+  table { width: 100%; border-collapse: collapse; background: var(--tarjeta); border: 1px solid var(--linea); border-radius: var(--radio); }
+  th, td { padding: 9px 11px; text-align: left; border-bottom: 1px solid var(--linea); font-size: .93rem; } tr:last-child td { border-bottom: 0; }
+  th { font-weight: 500; color: var(--gris); } td.d, th.d { text-align: right; font-variant-numeric: tabular-nums; }
+  .kpis { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .kpis div { background: var(--tarjeta); border: 1px solid var(--linea); border-radius: var(--radio); padding: 13px 14px; }
+  .kpis b { display: block; font-family: var(--titulo); font-weight: 500; font-size: 1.5rem; line-height: 1.15; }
+  .kpis.tres-k { grid-template-columns: repeat(3, minmax(0, 1fr)); margin-top: 8px; } .kpis.tres-k div { padding: 11px 10px; } .kpis.tres-k b { font-size: 1.9rem; } .kpis.tres-k span { font-size: .8rem; line-height: 1.25; display: block; }
+  .chequeo { display: flex; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--linea); } .chequeo i { font-style: normal; width: 1.3em; flex: none; }
+  .chequeo.bien i { color: var(--ok); } .chequeo.mal i { color: var(--mal); }
+  .fotos { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 4px; margin-top: 8px; }
+  .fotos figure { margin: 0; position: relative; } .fotos img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 2px; display: block; }
+  .fotos figure button { position: absolute; top: 4px; right: 4px; padding: 0; min-height: 30px; min-width: 30px; border: 0; background: color-mix(in srgb, var(--tinta) 80%, transparent); color: var(--fondo); }
   .horario { display: grid; grid-template-columns: 104px minmax(0, 1fr) minmax(0, 1fr); gap: 8px; align-items: center; margin-bottom: 6px; }
-  .horario label { margin: 0; display: flex; gap: 6px; align-items: center; }
-  #recibo { width: 100%; max-width: 360px; display: block; margin: 0 auto; border: 1px solid var(--linea); border-radius: 8px; }
-  #toast { position: fixed; left: 50%; bottom: 78px; transform: translateX(-50%); background: var(--tinta); color: var(--fondo); padding: 10px 18px; border-radius: 999px; z-index: 9; font-weight: 600; max-width: 90vw; }
-  #login { max-width: 360px; margin: 14vh auto 0; padding: 0 20px; text-align: center; }
-  .error { color: var(--mal); font-weight: 600; min-height: 1.3em; margin: 8px 0 0; }
+  .horario label { margin: 0; display: flex; align-items: center; }
+  .temas { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0; } .temas button { padding: 6px 11px; min-height: 36px; }
+  .temas i { width: 15px; height: 15px; border-radius: 50%; border: 1px solid rgba(0,0,0,.2); }
+  .colores { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; } .colores label { margin-top: 6px; font-size: .8rem; }
+
+  /* ---------- Calendario del tablero ---------- */
+  .cal { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 3px; margin-top: 10px; }
+  .cal .cab { text-align: center; font-size: .76rem; color: var(--gris); padding: 4px 0; }
+  .cal button { padding: 6px 0 5px; min-height: 54px; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 3px; border-color: var(--linea); font-weight: 400; font-variant-numeric: tabular-nums; }
+  .cal button.hoy { border-color: var(--tinta); font-weight: 700; }
+  .cal button.sel { background: var(--nude); border-color: var(--acento); }
+  .cal button.cerrado { background: transparent; color: color-mix(in srgb, var(--tinta) 32%, var(--fondo)); }
+  .pts { display: flex; gap: 2px; flex-wrap: wrap; justify-content: center; }
+  .pts i, .leyenda i { font-style: normal; font-size: .68rem; font-weight: 700; color: #fff; border-radius: 2px; min-width: 16px; padding: 0 4px; line-height: 16px; text-align: center; display: inline-block; }
+  i.pa { background: var(--ok); } i.pp { background: var(--aviso); } i.pf { background: var(--hecho); }
+  .leyenda { font-size: .84rem; color: var(--gris); display: flex; gap: 14px; flex-wrap: wrap; margin: 10px 0 0; }
+  #mesCal { font-family: var(--titulo); font-weight: 500; font-size: 1.15rem; }
+
+  /* ---------- Navegación ---------- */
+  .tabs { position: fixed; left: 0; right: 0; bottom: 0; background: var(--tarjeta); border-top: 1px solid var(--linea); display: flex; justify-content: center; padding-bottom: env(safe-area-inset-bottom); z-index: 3; }
+  .tabs button { flex: 1; max-width: 150px; height: var(--alto-nav); min-height: 0; flex-direction: column; gap: 2px; border: 0; border-radius: 0; padding: 0 2px; font-size: .74rem; font-weight: 400; color: var(--gris); background: none; }
+  .tabs button .ico { width: 21px; height: 21px; }
+  .tabs button.act { color: var(--tinta); font-weight: 700; box-shadow: inset 0 2px 0 var(--tinta); }
+  .tabs .marca-lado { display: none; }
+
+  /* ---------- Ventanas, avisos e ingreso ---------- */
+  #modal { position: fixed; inset: 0; background: color-mix(in srgb, #15100e 55%, transparent); z-index: 5; display: flex; align-items: flex-end; justify-content: center; }
+  #modal .caja { background: var(--fondo); width: 100%; max-width: 580px; max-height: 94vh; overflow: auto; border-radius: 10px 10px 0 0; padding: 20px 16px calc(24px + env(safe-area-inset-bottom)); }
+  .caja h2 { margin-top: 0; justify-content: space-between; }
+  #recibo { width: 100%; max-width: 360px; display: block; margin: 0 auto; border: 1px solid var(--linea); }
+  #toast { position: fixed; left: 50%; bottom: calc(var(--alto-nav) + 18px + env(safe-area-inset-bottom)); transform: translateX(-50%); background: var(--tinta); color: var(--fondo); padding: 11px 18px; border-radius: var(--radio); z-index: 9; font-weight: 500; max-width: 90vw; text-align: center; }
+  #login { max-width: 380px; margin: 16vh auto 0; padding: 0 20px; }
+  #login h1 { font-family: var(--titulo); font-weight: 500; font-size: 2.1rem; line-height: 1.1; margin: 0 0 6px; }
+
+  @media (max-width: 380px) { .horario { grid-template-columns: 88px minmax(0, 1fr) minmax(0, 1fr); gap: 5px; } .horario input { padding: 9px 4px; } .colores { grid-template-columns: repeat(2, 1fr); } main { padding-left: 12px; padding-right: 12px; } .kpis.tres-k b { font-size: 1.6rem; } }
+  @media (min-width: 600px) { #modal { align-items: center; } #modal .caja { border-radius: 6px; padding-bottom: 24px; } }
+
+  /* ---------- Computadora: menú lateral y agenda en dos columnas ---------- */
+  @media (min-width: 960px) {
+    .tabs { top: 0; right: auto; bottom: 0; width: var(--lado); flex-direction: column; justify-content: flex-start; border-top: 0; border-right: 1px solid var(--linea); padding: 22px 12px; gap: 2px; }
+    .tabs .marca-lado { display: block; font-family: var(--titulo); font-size: 1.05rem; font-weight: 600; padding: 0 10px 18px; }
+    .tabs button { flex: none; max-width: none; width: 100%; height: 44px; flex-direction: row; justify-content: flex-start; gap: 10px; padding: 0 10px; font-size: .96rem; border-radius: var(--radio); }
+    .tabs button.act { box-shadow: none; background: var(--nude); }
+    body.con-menu main { max-width: 1040px; margin-left: calc(var(--lado) + max(0px, (100vw - var(--lado) - 1040px) / 2)); padding: 0 32px 64px; }
+    .agenda-cols { display: grid; grid-template-columns: minmax(0, 420px) minmax(0, 1fr); gap: 40px; align-items: start; }
+    .agenda-cols > div:first-child { position: sticky; top: 16px; }
+    #toast { bottom: 28px; left: calc(50% + var(--lado) / 2); }
+    .kpis { grid-template-columns: repeat(4, minmax(0, 1fr)); } .kpis.tres-k { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    #ajustes, #tab-clientas, #tab-servicios > *, #tab-reportes > * { max-width: 760px; }
+  }
 </style>
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-cal" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></symbol>
+  <symbol id="i-lista" viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></symbol>
+  <symbol id="i-gente" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></symbol>
+  <symbol id="i-caja" viewBox="0 0 24 24"><path d="M19 7V5a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v3M3 6v12a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-3"/><path d="M18 12a2 2 0 0 0 0 4h4v-4Z"/></symbol>
+  <symbol id="i-ajuste" viewBox="0 0 24 24"><path d="M21 5h-7M10 5H3M21 12h-9M8 12H3M21 19h-5M12 19H3M14 3v4M8 10v4M16 17v4"/></symbol>
+  <symbol id="i-salir" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></symbol>
+  <symbol id="i-izq" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></symbol>
+  <symbol id="i-der" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
+  <symbol id="i-ok" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+  <symbol id="i-regalo" viewBox="0 0 24 24"><rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7M7.5 8a2.5 2.5 0 0 1 0-5C11 3 12 8 12 8s1-5 4.5-5a2.5 2.5 0 0 1 0 5"/></symbol>
+  <symbol id="i-estrella" viewBox="0 0 24 24"><path d="m12 2 3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01Z"/></symbol>
+  <symbol id="i-chat" viewBox="0 0 24 24"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/></symbol>
+</svg>
 
 <div id="login" class="oculto">
   <h1>Panel del salón</h1>
+  <p class="gris" style="margin:0 0 18px">Entrá con tu clave para ver la agenda.</p>
   <form id="formLogin">
     <label for="clave">Clave</label>
     <input id="clave" type="password" autocomplete="current-password" required>
@@ -112,22 +187,24 @@
   <div id="avisos"></div>
 
   <section id="tab-agenda">
+    <div class="agenda-cols"><div>
     <div class="estado" id="estado"></div>
-    <div class="kpis tres-k" id="resumen" style="margin-top:8px"></div>
+    <div class="kpis tres-k" id="resumen"></div>
     <h2>Calendario</h2>
     <div class="nav-dia">
-      <button data-acc="mes" data-id="-1" aria-label="Mes anterior">‹</button>
+      <button data-acc="mes" data-id="-1" aria-label="Mes anterior"><svg class="ico"><use href="#i-izq"/></svg></button>
       <b id="mesCal" style="flex:1;text-align:center;text-transform:capitalize"></b>
-      <button data-acc="mes" data-id="1" aria-label="Mes siguiente">›</button>
+      <button data-acc="mes" data-id="1" aria-label="Mes siguiente"><svg class="ico"><use href="#i-der"/></svg></button>
     </div>
     <div class="cal" id="cal"></div>
     <p class="gris" id="calNota" style="margin:6px 0 0"></p>
     <p class="leyenda"><span><i class="pa">2</i> aprobadas</span><span><i class="pp">1</i> pendientes</span><span><i class="pf">3</i> cobradas</span></p>
+    </div><div>
     <h2>Citas del día</h2>
     <div class="nav-dia">
-      <button data-acc="dia" data-id="-1" aria-label="Día anterior">‹</button>
+      <button data-acc="dia" data-id="-1" aria-label="Día anterior"><svg class="ico"><use href="#i-izq"/></svg></button>
       <input type="date" id="fechaAg" aria-label="Fecha">
-      <button data-acc="dia" data-id="1" aria-label="Día siguiente">›</button>
+      <button data-acc="dia" data-id="1" aria-label="Día siguiente"><svg class="ico"><use href="#i-der"/></svg></button>
       <button data-acc="dia" data-id="0">Hoy</button>
     </div>
     <p class="gris" id="tituloDia"></p>
@@ -138,6 +215,7 @@
     <div id="pendientes"></div>
     <div id="recordatorios"></div>
     <div id="cumples"></div>
+    </div></div>
   </section>
 
   <section id="tab-servicios" class="oculto">
@@ -179,13 +257,14 @@
   </section>
 </main>
 
-<nav class="tabs oculto" id="tabs">
-  <button data-tab="agenda" class="act">Agenda</button>
-  <button data-tab="servicios" class="solo-duena">Servicios</button>
-  <button data-tab="clientas">Clientas</button>
-  <button data-tab="reportes" class="solo-duena">Caja</button>
-  <button data-tab="ajustes" class="solo-duena">Ajustes</button>
-  <button data-acc="salir" class="oculto" id="salirAsis">Salir</button>
+<nav class="tabs oculto" id="tabs" aria-label="Secciones del panel">
+  <span class="marca-lado" id="marcaLado"></span>
+  <button data-tab="agenda" class="act"><svg class="ico"><use href="#i-cal"/></svg>Agenda</button>
+  <button data-tab="servicios" class="solo-duena"><svg class="ico"><use href="#i-lista"/></svg>Servicios</button>
+  <button data-tab="clientas"><svg class="ico"><use href="#i-gente"/></svg>Clientas</button>
+  <button data-tab="reportes" class="solo-duena"><svg class="ico"><use href="#i-caja"/></svg>Caja</button>
+  <button data-tab="ajustes" class="solo-duena"><svg class="ico"><use href="#i-ajuste"/></svg>Ajustes</button>
+  <button data-acc="salir" class="oculto" id="salirAsis"><svg class="ico"><use href="#i-salir"/></svg>Salir</button>
 </nav>
 
 <div id="modal" class="oculto"><div class="caja" id="caja" role="dialog" aria-modal="true"></div></div>
@@ -224,14 +303,15 @@ const cita = id => P.citas.find(c => c.id === id);
 const claveDe = c => c.telefono || 'n:' + String(c.cliente || '').toLowerCase();
 const cadaFid = () => Number(cfg.fidelidadCada) || 0;
 const tocaPremio = c => cadaFid() > 0 && !!c.telefono && ((c.visitas || 0) + 1) % cadaFid() === 0;
-const selloTxt = c => (cadaFid() > 0 && c.telefono ? (tocaPremio(c) ? '★ En esta visita le toca el premio de fidelidad' : 'Fidelidad: sello ' + (((c.visitas || 0) % cadaFid()) + 1) + ' de ' + cadaFid()) : '');
+const selloTxt = c => (cadaFid() > 0 && c.telefono ? (tocaPremio(c) ? 'En esta visita le toca el premio de fidelidad' : 'Fidelidad: sello ' + (((c.visitas || 0) % cadaFid()) + 1) + ' de ' + cadaFid()) : '');
 const anticipoSugerido = c => r2(netoCita(c) * (Number(cfg.anticipoPct) || 0) / 100);
 const netoCita = c => (c.cupon ? Math.round(c.total * (100 - c.cuponPct)) / 100 : c.total);
 
 function toast(t) { const e = $('#toast'); e.textContent = t; e.classList.remove('oculto'); clearTimeout(toast.t); toast.t = setTimeout(() => e.classList.add('oculto'), 3200); }
 function abrirModal(html) { $('#caja').oninput = $('#caja').onchange = null; $('#caja').innerHTML = html; $('#modal').classList.remove('oculto'); $('#caja').scrollTop = 0; }
 function cerrarModal() { $('#modal').classList.add('oculto'); $('#caja').innerHTML = ''; $('#caja').oninput = $('#caja').onchange = null; }
-const cabModal = t => '<h2>' + esc(t) + '<button class="x" data-acc="cerrar" aria-label="Cerrar">×</button></h2>';
+const ico = n => '<svg class="ico" aria-hidden="true"><use href="#i-' + n + '"/></svg>';
+const cabModal = t => '<h2>' + esc(t) + '<button class="x" data-acc="cerrar" aria-label="Cerrar">' + ico('x') + '</button></h2>';
 
 async function api(accion, datos) {
   if (!/^https:\/\/script\.google\.com\//.test(API_URL)) throw new Error('Falta configurar la dirección del servidor en config.js');
@@ -267,13 +347,23 @@ function luminancia(h) {
   return 0.2126 * n[0] + 0.7152 * n[1] + 0.0722 * n[2];
 }
 const contraste = (a, b) => { const x = luminancia(a), y = luminancia(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
+const COLORES_DE_FABRICA = ['#b83b6a', '#fbf6f8', '#2b2230', '#ffffff'];      // los que trae el sistema recién instalado
+const COLORES_IDENTIDAD = ['#302824', '#faf7f2', '#302824', '#ffffff'];       // marfil y café: identidad de la página
+/** Sin colores propios en Ajustes se usa la identidad: marfil, nude, terracota y café. */
+function sinPersonalizar(o) {
+  const dados = [o.color, o.colorFondo, o.colorTexto, o.colorTarjeta].map(v => String(v || '').toLowerCase());
+  return dados.every((v, i) => !v || v === COLORES_DE_FABRICA[i]) || dados.every((v, i) => v === COLORES_IDENTIDAD[i]);
+}
+const colorMarca = () => (sinPersonalizar(cfg) ? '#B78D7A' : (cfg.color || '#B78D7A'));
 function aplicarColores(o) {
   o = o || cfg;
-  const hex = (v, d) => (/^#[0-9a-f]{6}$/i.test(v || '') ? v : d), r = document.documentElement.style;
-  const c = hex(o.color, '#b83b6a'), f = hex(o.colorFondo, '#fbf6f8'), t = hex(o.colorTexto, '#2b2230'), s = hex(o.colorTarjeta, '#ffffff');
+  const hex = (v, d) => (/^#[0-9a-f]{6}$/i.test(v || '') ? v : d), r = document.documentElement.style, base = sinPersonalizar(o);
+  const c = base ? '#302824' : hex(o.color, '#302824'), f = base ? '#FAF7F2' : hex(o.colorFondo, '#FAF7F2');
+  const t = base ? '#302824' : hex(o.colorTexto, '#302824'), s = base ? '#FFFFFF' : hex(o.colorTarjeta, '#FFFFFF');
   r.setProperty('--c', c); r.setProperty('--fondo', f); r.setProperty('--tinta', t); r.setProperty('--tarjeta', s);
-  r.setProperty('--sobre', contraste(c, '#ffffff') >= contraste(c, '#1d1420') ? '#ffffff' : '#1d1420');
-  const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = c;
+  r.setProperty('--acento', base ? '#B78D7A' : c);
+  r.setProperty('--sobre', contraste(c, '#FAF7F2') >= contraste(c, '#1d1420') ? '#FAF7F2' : '#1d1420');
+  const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = f;
   return { c, f, t, s };
 }
 
@@ -308,7 +398,7 @@ function gruposAlarma() {
   const hasta = sumarDias(P.hoy, 7);
   return { dia: P.citas.filter(c => c.estado === 'aprobada' && c.fecha === fechaAg).sort(porHora), semana: ap.filter(c => c.fecha <= hasta), todas: ap };
 }
-const TEMAS = { Rosa: ['#b83b6a', '#fbf6f8', '#2b2230', '#ffffff'], Lila: ['#7b4bb7', '#f7f4fb', '#261f33', '#ffffff'], Nude: ['#a9654a', '#faf5f0', '#33261f', '#ffffff'],
+const TEMAS = { Marfil: ['#302824', '#faf7f2', '#302824', '#ffffff'], Rosa: ['#b83b6a', '#fbf6f8', '#2b2230', '#ffffff'], Lila: ['#7b4bb7', '#f7f4fb', '#261f33', '#ffffff'], Nude: ['#a9654a', '#faf5f0', '#33261f', '#ffffff'],
   Menta: ['#1f8a70', '#f2f9f6', '#1c2b27', '#ffffff'], Dorado: ['#a67c1e', '#fbf8f1', '#2b2618', '#ffffff'], Noche: ['#e58bb0', '#1d1620', '#f5edf2', '#2a2130'] };
 const CAMPOS_COLOR = ['color', 'colorFondo', 'colorTexto', 'colorTarjeta'];
 /** Vista previa en vivo de los colores que se están eligiendo en Ajustes (se guardan con «Guardar configuración»). */
@@ -327,6 +417,7 @@ function probarColores() {
 function mostrarLogin() {
   TOKEN = ''; guardar('sal_token', '');
   $('#app').classList.add('oculto'); $('#tabs').classList.add('oculto'); $('#login').classList.remove('oculto');
+  document.body.classList.remove('con-menu');
   cerrarModal(); $('#clave').focus();
 }
 $('#formLogin').addEventListener('submit', async e => {
@@ -361,6 +452,8 @@ async function cargarPanel(silencio) {
 function pintarTodo() {
   aplicarColores();
   $('#titulo').textContent = cfg.nombre || 'Panel';
+  $('#marcaLado').textContent = cfg.nombre || 'Panel';
+  document.body.classList.add('con-menu');
   $('#logo').classList.toggle('oculto', !fotoSalon); if (fotoSalon) $('#logo').src = fotoSalon;
   $('#verPagina').href = urlPublica();
   document.body.classList.toggle('asistente', P.rol === 'asistente');
@@ -407,13 +500,13 @@ function pintarAgenda() {
   el.classList.toggle('ocupada', !!e.atendiendo);
   el.textContent = e.atendiendo ? 'Atendiendo a ' + e.cliente + ' en este momento · hasta las ' + hora12(aMin(e.hasta))
     : (e.abierto ? 'Libre en este momento' : 'Fuera de horario de atención');
-  $('#cumples').innerHTML = (P.cumples || []).map(x => '<div class="cumple"><span style="flex:1">🎂 <b>' + esc(x.nombre) + '</b> cumple años ' +
+  $('#cumples').innerHTML = (P.cumples || []).map(x => '<div class="cumple">' + ico('regalo') + '<span style="flex:1"><b>' + esc(x.nombre) + '</b> cumple años ' +
     (x.dias === 0 ? '<b>hoy</b>' : (x.dias === 1 ? 'mañana' : 'el ' + esc(cumpleTxt(x.cumple)))) + '</span>' +
     (x.telefono ? '<a class="b wa" target="_blank" rel="noopener" href="' + esc(waLink(x.telefono, plantilla('msgCumple', { cliente: x.nombre }))) + '">Felicitar</a>' : '') + '</div>').join('');
   const manana = sumarDias(P.hoy, 1);
   const rec = P.citas.filter(c => c.estado === 'aprobada' && c.telefono && (c.fecha === manana || (c.fecha === P.hoy && aMin(c.inicio) > P.ahoraMin))).sort(porHora);
   $('#recordatorios').innerHTML = rec.length ? '<h2>Recordatorios</h2>' + rec.map(c => '<div class="fila" style="display:flex;gap:10px;align-items:center"><span style="flex:1"><b>' + esc(c.cliente) + '</b><br><span class="gris">' +
-    (c.fecha === P.hoy ? 'hoy' : 'mañana') + ' ' + hora12(aMin(c.inicio)) + (c.recordada ? ' · ✓ recordatorio enviado' : '') + '</span></span>' +
+    (c.fecha === P.hoy ? 'hoy' : 'mañana') + ' ' + hora12(aMin(c.inicio)) + (c.recordada ? ', recordatorio enviado' : '') + '</span></span>' +
     '<a class="b ' + (c.recordada ? '' : 'wa') + '" target="_blank" rel="noopener" data-recordar="' + esc(c.id) + '" href="' + esc(waLink(c.telefono, plantilla('msgRecordatorio', c))) + '">' +
     (c.recordada ? 'Enviar otra vez' : 'Recordar') + '</a></div>').join('') : '';
   const pend = P.citas.filter(c => c.estado === 'pendiente').sort(porHora);
@@ -600,7 +693,7 @@ const acciones = {
     const mal = r.chequeos.filter(c => !c.ok).length;
     abrirModal(cabModal('Prueba de instalación') + '<p><b>' + (mal ? mal + (mal === 1 ? ' punto por revisar' : ' puntos por revisar') : 'Todo en orden') + '</b> · servidor versión ' + esc(r.version) + ', página versión ' + VERSION_PAGINA +
       (r.version === VERSION_PAGINA ? '' : ' <b style="color:var(--mal)">(no coinciden)</b>') + '</p>' +
-      r.chequeos.map(c => '<div class="chequeo ' + (c.ok ? 'bien' : 'mal') + '"><i>' + (c.ok ? '✓' : '✗') + '</i><span><b>' + esc(c.nombre) + '</b>' + (c.detalle ? '<br><span class="gris">' + esc(c.detalle) + '</span>' : '') + '</span></div>').join('') +
+      r.chequeos.map(c => '<div class="chequeo ' + (c.ok ? 'bien' : 'mal') + '"><i>' + ico(c.ok ? 'ok' : 'x') + '</i><span><b>' + esc(c.nombre) + '</b>' + (c.detalle ? '<br><span class="gris">' + esc(c.detalle) + '</span>' : '') + '</span></div>').join('') +
       '<button class="ancho" data-acc="correoPrueba">Enviar correo de prueba</button>');
   }),
   correoPrueba: (id, b) => hacer(b, async () => { toast('Correo de prueba enviado a ' + (await api('correoPrueba')).correo); }),
@@ -927,7 +1020,7 @@ function pintarCobro() {
     (prods.length ? '<h3>Productos</h3>' + prods.map(x => '<div class="prod"><label for="vp' + esc(x.id) + '" style="font-weight:400;margin:0">' + esc(x.nombre) + ' <span class="gris">· ' + cs(x.precio) +
       ' · quedan ' + x.existencia + '</span></label><input class="vProd" id="vp' + esc(x.id) + '" data-id="' + esc(x.id) + '" type="number" min="0" max="' + x.existencia + '" inputmode="numeric" placeholder="0" value="' +
       esc(cobro.productos[x.id] || '') + '"></div>').join('') : '') +
-    (c && tocaPremio(c) ? '<div class="cumple" style="margin-top:12px"><span style="flex:1">★ <b>Premio de fidelidad</b>: es su visita N.º ' + ((c.visitas || 0) + 1) + '.' + (cfg.fidelidadPremio ? ' ' + esc(cfg.fidelidadPremio) : '') + '</span>' +
+    (c && tocaPremio(c) ? '<div class="cumple" style="margin-top:12px">' + ico('estrella') + '<span style="flex:1"><b>Premio de fidelidad</b>: es su visita N.º ' + ((c.visitas || 0) + 1) + '.' + (cfg.fidelidadPremio ? ' ' + esc(cfg.fidelidadPremio) : '') + '</span>' +
       (cobro.premio ? '<b>Aplicado</b>' : '<button data-acc="premio">Aplicar</button>') + '</div>' : '') +
     '<h3>Descuento</h3><label for="dCupon">Cupón</label><select id="dCupon"><option value="">Sin cupón</option>' +
       cupones.map(k => '<option value="' + esc(k.codigo) + '"' + (k.codigo === cobro.cupon ? ' selected' : '') + '>' + esc(k.codigo) + ' — ' + k.porcentaje + ' %</option>').join('') + '</select>' +
@@ -939,7 +1032,7 @@ function pintarCobro() {
       '<select class="pMon" aria-label="Moneda">' + op(['C$', 'US$'], p.moneda) + '</select>' +
       '<input class="pMonto" inputmode="decimal" placeholder="Monto" aria-label="Monto" value="' + esc(p.monto) + '">' +
       '<span><button data-acc="exacto" data-id="' + i + '" title="Completar lo que falta">=</button>' +
-      (cobro.pagos.length > 1 ? '<button class="mal" data-acc="quitarPago" data-id="' + i + '" aria-label="Quitar pago">×</button>' : '') + '</span></div>').join('') +
+      (cobro.pagos.length > 1 ? '<button class="mal" data-acc="quitarPago" data-id="' + i + '" aria-label="Quitar pago">' + ico('x') + '</button>' : '') + '</span></div>').join('') +
     '<button data-acc="masPago">+ Agregar otra forma de pago</button>' +
     (cfg.creditoActivo !== '0' ? '<label style="font-weight:400;margin-top:12px"><input type="checkbox" id="dCredito"' + (cobro.credito ? ' checked' : '') + '> Dejar a crédito (fiado) lo que falte por pagar</label>' +
       (c && c.debe > 0 ? '<p style="color:var(--mal);margin:4px 0 0">Esta clienta ya debe ' + cs(c.debe) + '.</p>' : '') : '') +
@@ -969,7 +1062,7 @@ async function dibujarRecibo(f) {
 
   if (fotoSalon) { const im = await cargarImg(fotoSalon); if (im) { const t = 110; g.save(); g.beginPath(); g.arc(W / 2, y + t / 2, t / 2, 0, Math.PI * 2); g.clip();
     const k = Math.max(t / im.width, t / im.height); g.drawImage(im, W / 2 - im.width * k / 2, y + t / 2 - im.height * k / 2, im.width * k, im.height * k); g.restore(); y += t + 20; } }
-  y += 30; txt(cfg.nombre || 'Salón', W / 2, 32, 800, cfg.color || '#b83b6a', 'center');
+  y += 30; txt(cfg.nombre || 'Salón', W / 2, 32, 800, colorMarca(), 'center');
   if (cfg.direccion) { y += 28; g.font = '400 18px ' + fuente; txt(corta(cfg.direccion, W - 2 * M), W / 2, 18, 400, '#766c7a', 'center'); }
   if (cfg.whatsapp) { y += 26; txt('WhatsApp ' + cfg.whatsapp, W / 2, 18, 400, '#766c7a', 'center'); }
   y += 30; linea();
@@ -1106,7 +1199,7 @@ async function pintarFotosSrv(id) {
   try {
     const r = await api('fotosServicio', { id });
     if (!el.isConnected) return;
-    el.innerHTML = r.fotos.map(f => '<figure><img alt="Diseño" src="' + esc(f.datos) + '"><button data-acc="quitarFotoSrv" data-id="' + esc(id + '|' + f.id) + '" aria-label="Quitar foto">×</button></figure>').join('') ||
+    el.innerHTML = r.fotos.map(f => '<figure><img alt="Diseño" src="' + esc(f.datos) + '"><button data-acc="quitarFotoSrv" data-id="' + esc(id + '|' + f.id) + '" aria-label="Quitar foto">' + ico('x') + '</button></figure>').join('') ||
       '<p class="gris">Sin fotos todavía.</p>';
   } catch (e) { el.innerHTML = '<p class="error">' + esc(e.message) + '</p>'; }
 }
@@ -1138,7 +1231,7 @@ function pintarClientas() {
   $('#listaClientas').innerHTML = l.slice(0, 100).map(c => '<div class="fila" style="display:flex;gap:10px;align-items:center"><div style="flex:1"><b>' + esc(c.nombre) + '</b>' +
     (c.telefono ? ' <span class="gris">· ' + esc(c.telefono) + '</span>' : '') + '<br><span class="gris">' + c.visitas + (c.visitas === 1 ? ' visita' : ' visitas') + ' · ' + cs(c.gastado) +
     (c.ultima ? ' · última: ' + esc(fechaObj(c.ultima).toLocaleDateString('es', { day: 'numeric', month: 'short', year: 'numeric' })) : '') +
-    (c.saldo > 0 ? ' · <b style="color:var(--mal)">debe ' + cs(c.saldo) + '</b>' : '') + (c.canceladas ? ' · canceló ' + c.canceladas : '') + (c.faltas ? ' · no asistió ' + c.faltas : '') + (c.cumple ? ' · 🎂 ' + esc(cumpleTxt(c.cumple)) : '') + '</span></div><button data-acc="clienta" data-id="' + esc(c.clave) + '">Ver</button></div>').join('') ||
+    (c.saldo > 0 ? ' · <b style="color:var(--mal)">debe ' + cs(c.saldo) + '</b>' : '') + (c.canceladas ? ' · canceló ' + c.canceladas : '') + (c.faltas ? ' · no asistió ' + c.faltas : '') + (c.cumple ? ' · cumple el ' + esc(cumpleTxt(c.cumple)) : '') + '</span></div><button data-acc="clienta" data-id="' + esc(c.clave) + '">Ver</button></div>').join('') ||
     '<p class="gris">' + (q ? 'Ninguna clienta coincide.' : 'Todavía no hay clientas.') + '</p>';
 }
 $('#buscaClienta').addEventListener('input', pintarClientas);
@@ -1222,7 +1315,7 @@ async function mostrarAbono(a) {
   const linea = () => { g.strokeStyle = '#eadfe5'; g.lineWidth = 2; g.beginPath(); g.moveTo(M, y); g.lineTo(W - M, y); g.stroke(); };
   if (fotoSalon) { const im = await cargarImg(fotoSalon); if (im) { const t = 110; g.save(); g.beginPath(); g.arc(W / 2, y + t / 2, t / 2, 0, Math.PI * 2); g.clip();
     const k = Math.max(t / im.width, t / im.height); g.drawImage(im, W / 2 - im.width * k / 2, y + t / 2 - im.height * k / 2, im.width * k, im.height * k); g.restore(); y += t + 20; } }
-  y += 30; txt(cfg.nombre || 'Salón', W / 2, 32, 800, cfg.color || '#b83b6a', 'center');
+  y += 30; txt(cfg.nombre || 'Salón', W / 2, 32, 800, colorMarca(), 'center');
   y += 34; txt('RECIBO DE ABONO', W / 2, 18, 700, '#766c7a', 'center');
   y += 26; linea();
   y += 38; par('Abono N.º ' + a.numero, a.fechaHora, 20, 700);
@@ -1262,7 +1355,7 @@ async function cargarGaleria() {
 }
 function pintarGaleria() {
   $('#galeriaInfo').textContent = galeriaLista.length ? galeriaLista.length + ' fotos. Las clientas las ven en la página, debajo de los servicios.' : 'Todavía no hay fotos. Las clientas las verán en la página, debajo de los servicios.';
-  $('#galeriaAdmin').innerHTML = galeriaLista.map(f => '<figure><img alt="Trabajo" src="' + esc(f.datos) + '"><button data-acc="quitarFotoGal" data-id="' + esc(f.id) + '" aria-label="Quitar foto">×</button></figure>').join('');
+  $('#galeriaAdmin').innerHTML = galeriaLista.map(f => '<figure><img alt="Trabajo" src="' + esc(f.datos) + '"><button data-acc="quitarFotoGal" data-id="' + esc(f.id) + '" aria-label="Quitar foto">' + ico('x') + '</button></figure>').join('');
 }
 $('#gFotos').addEventListener('change', async e => {
   const archivos = [...e.target.files];
@@ -1299,7 +1392,7 @@ async function cargarReporte() {
       (r.premios ? '<p class="gris">Premios de fidelidad entregados: <b>' + r.premios + '</b></p>' : '') +
       (r.anticiposRetenidos ? '<p class="gris">Anticipos de citas canceladas o no atendidas (no incluidos en ingresos): <b>' + cs(r.anticiposRetenidos) + '</b></p>' : '') +
       '<h3>Gastos</h3>' + (r.gastos.length ? '<table>' + r.gastos.map(g => '<tr><td>' + esc(fechaObj(g.fecha).toLocaleDateString('es', { day: 'numeric', month: 'short' })) + '</td><td>' + esc(g.concepto) +
-        '<br><span class="gris">' + esc(g.categoria) + (g.metodo === 'Efectivo' ? ' · efectivo' : '') + '</span></td><td class="d">' + cs(g.monto) + '</td><td class="d"><button class="mal" data-acc="quitarGasto" data-id="' + esc(g.id) + '" aria-label="Eliminar gasto">×</button></td></tr>').join('') + '</table>'
+        '<br><span class="gris">' + esc(g.categoria) + (g.metodo === 'Efectivo' ? ' · efectivo' : '') + '</span></td><td class="d">' + cs(g.monto) + '</td><td class="d"><button class="mal" data-acc="quitarGasto" data-id="' + esc(g.id) + '" aria-label="Eliminar gasto">' + ico('x') + '</button></td></tr>').join('') + '</table>'
         : '<p class="gris">Sin gastos este mes.</p>') +
       '<div class="dos"><div><label for="gConcepto">Nuevo gasto: concepto</label><input id="gConcepto" maxlength="100" placeholder="Esmaltes, alquiler…"></div>' +
       '<div><label for="gMonto">Monto (C$)</label><input id="gMonto" inputmode="decimal"></div></div>' +
@@ -1381,6 +1474,7 @@ function pintarAjustes() {
     '<div class="dos"><div><label>Clave nueva</label><input type="password" id="kNueva" autocomplete="new-password"></div><div><label>Repetir</label><input type="password" id="kNueva2" autocomplete="new-password"></div></div>' +
     '<button class="ancho" data-acc="cambiarClave">Cambiar clave</button><button class="mal ancho" data-acc="salir">Cerrar sesión</button>';
   Object.keys(previo).forEach(id => { const el = document.getElementById(id); if (el) { if (el.type === 'checkbox') el.checked = previo[id]; else el.value = previo[id]; } });
+  if (!ajustesSucio && sinPersonalizar(cfg)) COLORES_IDENTIDAD.forEach((v, i) => { $('#c_' + CAMPOS_COLOR[i]).value = v; });   // los selectores muestran lo que se ve
   if (ajustesSucio) probarColores();
   CAMPOS_COLOR.forEach(k => $('#c_' + k).addEventListener('input', probarColores));
   $('#fotoArchivo').addEventListener('change', async e => {

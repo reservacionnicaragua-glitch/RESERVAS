@@ -433,7 +433,8 @@ function aplicarColores(o) {
   o = o || cfg;
   const hex = (v, d) => (/^#[0-9a-f]{6}$/i.test(v || '') ? v : d), r = document.documentElement.style;
   const dados = [o.color, o.colorFondo, o.colorTexto, o.colorTarjeta].map(v => String(v || '').toLowerCase());
-  const sinPersonalizar = dados.every((v, i) => !v || v === COLORES_DE_FABRICA[i]);
+  const identidad = ['#302824', '#faf7f2', '#302824', '#ffffff'];
+  const sinPersonalizar = dados.every((v, i) => !v || v === COLORES_DE_FABRICA[i]) || dados.every((v, i) => v === identidad[i]);
   // Sin colores propios en Ajustes se usa la identidad de la página: marfil, nude, terracota y café.
   const c = sinPersonalizar ? '#302824' : hex(o.color, '#302824'), f = sinPersonalizar ? '#FAF7F2' : hex(o.colorFondo, '#FAF7F2');
   const t = sinPersonalizar ? '#302824' : hex(o.colorTexto, '#302824'), s = sinPersonalizar ? '#FFFFFF' : hex(o.colorTarjeta, '#FFFFFF');
