@@ -80,8 +80,10 @@
 
   /* ---------- Portada ---------- */
   .hero { display: grid; gap: var(--e5); padding-top: var(--e5); }
-  .hero-img { aspect-ratio: 4 / 3; background: var(--nude); border-radius: var(--radio); overflow: hidden; order: -1; margin: 0 calc(var(--e4) * -1); border-radius: 0; }
-  .hero-img img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  /* Las fotos se muestran completas, sin recortar: se ajustan al espacio y el resto queda en nude. */
+  .hero-img { background: var(--nude); overflow: hidden; order: -1; margin: 0 calc(var(--e4) * -1); display: grid; place-items: center; min-height: 180px; }
+  .hero-img:has(img.oculto) { aspect-ratio: 4 / 3; }
+  .hero-img img { width: 100%; height: auto; max-height: 54vh; object-fit: contain; display: block; }
   .hero h1 { font-size: clamp(2.3rem, 10.5vw, 4.4rem); font-weight: 500; }
   .hero-sub { font-size: 1.05rem; color: var(--gris); margin: var(--e3) 0 0; max-width: 46ch; }
   .estado { display: flex; align-items: center; gap: var(--e2); margin: var(--e4) 0 0; font-size: .95rem; }
@@ -102,9 +104,9 @@
   @media (max-width: 339px) { .grilla { grid-template-columns: 1fr; } }
   .srv { display: flex; flex-direction: column; background: var(--tarjeta); border: 1px solid var(--linea); border-radius: var(--radio); cursor: pointer; overflow: hidden; position: relative; }
   .srv.sel { border-color: var(--tinta); box-shadow: inset 0 0 0 1px var(--tinta); }
-  .srv-img { aspect-ratio: 4 / 3; background: var(--nude); position: relative; display: grid; place-items: center; }
+  .srv-img { aspect-ratio: 1; background: var(--nude); position: relative; display: grid; place-items: center; }
   .srv-img .mono { font-family: var(--titulo); font-style: italic; font-size: 2.2rem; color: color-mix(in srgb, var(--tinta) 38%, var(--nude)); }
-  .srv-foto { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
+  .srv-foto { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; display: block; }
   /* Tocar la tarjeta elige el servicio; las fotos se abren con este botón pequeño. */
   .srv .mini { position: absolute; right: 6px; bottom: 6px; display: inline-flex; align-items: center; gap: 4px; min-height: 30px; padding: 3px 8px; border: 0; border-radius: 2px;
     background: color-mix(in srgb, var(--tinta) 84%, transparent); color: var(--fondo); font: inherit; font-size: .76rem; cursor: zoom-in; }
@@ -207,6 +209,7 @@
     .gal { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; }
     .horas-grupo { grid-template-columns: repeat(4, minmax(0, 1fr)); }
     .hero-img { margin: 0; border-radius: var(--radio); order: 0; }
+    .hero-img img { max-height: 560px; }
     #carga .esq-hero { margin-left: 0; margin-right: 0; border-radius: var(--radio); }
     .contacto { grid-template-columns: 1fr 1fr; }
   }
