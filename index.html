@@ -110,7 +110,7 @@
   .srv-img:has(.srv-foto) { aspect-ratio: auto; display: block; }
   .srv-foto { width: 100%; height: auto; max-height: 420px; object-fit: contain; display: block; }
   /* Tocar la tarjeta elige el servicio; las fotos se abren con este botón pequeño. */
-  .srv .mini { position: absolute; right: 6px; bottom: 6px; display: inline-flex; align-items: center; gap: 4px; min-height: 30px; padding: 3px 8px; border: 0; border-radius: 2px;
+  .srv .mini { position: absolute; right: 6px; top: 6px; display: inline-flex; align-items: center; gap: 4px; min-height: 30px; padding: 3px 8px; border: 0; border-radius: 2px;
     background: color-mix(in srgb, var(--tinta) 84%, transparent); color: var(--fondo); font: inherit; font-size: .76rem; cursor: zoom-in; }
   .etq { position: absolute; left: 0; top: var(--e3); z-index: 1; background: var(--tinta); color: var(--fondo); font-size: .74rem; font-weight: 500; padding: 3px 9px; pointer-events: none; }
   .srv-cuerpo { display: flex; flex-direction: column; gap: 4px; padding: var(--e3); flex: 1; }
@@ -389,10 +389,11 @@ const esc = t => String(t == null ? '' : t).replace(/[&<>"']/g, c => ({ '&': '&a
 const guardar = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
 const cargar = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } };
 
-const VERSION_PAGINA = '2.4';            // debe coincidir con VERSION de Code.gs
+const VERSION_PAGINA = '2.5';            // debe coincidir con VERSION de Code.gs
 let D = null, cfg = {}, elegidos = [], fechaSel = null, horaSel = null, cuponOk = null;
 let cambio = null;                       // cita que la clienta está cambiando de fecha (o null)
 const fotosSrv = {};          // id de servicio -> [dataURL]
+const fotosCompletas = {};    // id de servicio -> ya se trajeron las fotos en tamaño completo
 let visor = { lista: [], i: 0, nombre: '' };
 let pasoActual = 1, mesVista = '';       // paso de la reservación y mes que muestra el calendario
 const ico = (n, extra) => '<svg class="ico"' + (extra || '') + ' aria-hidden="true"><use href="#i-' + n + '"/></svg>';
@@ -519,21 +520,42 @@ function pintarEstado(e) {
   el.querySelector('span').textContent = t;
 }
 
-async function iniciar() {
-  const cache = cargar('sal_foto', {});
-  try {
-    D = await api('inicio', { fotoVer: cache.ver || '' });
-  } catch (e) {
-    $('#carga').innerHTML = '<div class="aviso-carga"><p>' + esc(e.message) + '</p><button class="btn sec" id="reintentar">Reintentar</button></div>';
-    $('#reintentar').onclick = () => location.reload();
-    return;
+/* ---------- carga rápida ----------
+   1. La última respuesta del salón se guarda en el teléfono: en la visita siguiente la página aparece al instante
+      y se actualiza sola en segundo plano.
+   2. Las fotos llegan en una sola consulta, en versión liviana, y también quedan guardadas en el teléfono. */
+const almacen = {                                   // fotos guardadas en el dispositivo (IndexedDB)
+  abrir() {
+    if (this.p) return this.p;
+    this.p = new Promise(ok => {
+      try {
+        const r = indexedDB.open('salon-fotos', 1);
+        r.onupgradeneeded = () => r.result.createObjectStore('f');
+        r.onsuccess = () => ok(r.result); r.onerror = () => ok(null); r.onblocked = () => ok(null);
+      } catch (e) { ok(null); }
+    });
+    return this.p;
+  },
+  async leer(claves) {
+    const db = await this.abrir(), out = {};
+    if (!db || !claves.length) return out;
+    return new Promise(ok => {
+      try {
+        const tx = db.transaction('f'), st = tx.objectStore('f');
+        claves.forEach(k => { const q = st.get(k); q.onsuccess = () => { if (q.result) out[k] = q.result; }; });
+        tx.oncomplete = () => ok(out); tx.onerror = tx.onabort = () => ok(out);
+      } catch (e) { ok(out); }
+    });
+  },
+  async guardar(mapa) {
+    const db = await this.abrir();
+    if (!db) return;
+    try { const st = db.transaction('f', 'readwrite').objectStore('f'); Object.keys(mapa).forEach(k => st.put(mapa[k], k)); } catch (e) {}
   }
+};
+
+function montar(foto) {
   cfg = D.config;
-  let foto = '';
-  if (cfg.fotoVer) {
-    if (D.foto) { foto = D.foto; guardar('sal_foto', { ver: cfg.fotoVer, datos: D.foto }); }
-    else foto = cache.datos || '';
-  }
   pintarCabecera(foto);
   pintarEstado(D.estado);
   $('#politicaTxt').textContent = cfg.politica || '';
@@ -541,14 +563,119 @@ async function iniciar() {
   $('#acepto').required = !!cfg.politica;
   $('#privacidad').textContent = cfg.privacidad || '';
   $('#carga').classList.add('oculto');
-  const codigo = new URLSearchParams(location.search).get('cita');
+}
+
+async function iniciar() {
+  const cache = cargar('sal_foto', {}), codigo = new URLSearchParams(location.search).get('cita');
+  const previo = codigo ? null : cargar('sal_inicio', null);
+  const fresco = api('inicio', { fotoVer: cache.ver || '' });
+  let minisRed = null;
+  if (!codigo && !(previo && previo.servicios)) minisRed = api('miniaturas', { cuantas: 8 }).catch(() => null);     // primera visita: las fotos se piden a la vez
+
+  if (previo && previo.servicios && previo.config) {          // visita repetida: se muestra de inmediato lo guardado
+    D = previo;
+    montar(cache.datos || '');
+    pintarServicios(); pintarMisCitas(); ir(1);
+    cargarMiniaturas(null);
+  }
+  let r;
+  try { r = await fresco; }
+  catch (e) {
+    if (D) return;                                             // ya se ve la página guardada; al reservar se avisa si no hay conexión
+    $('#carga').innerHTML = '<div class="aviso-carga"><p>' + esc(e.message) + '</p><button class="btn sec" id="reintentar">Reintentar</button></div>';
+    $('#reintentar').onclick = () => location.reload();
+    return;
+  }
+  const primera = !D;
+  D = r;
+  let foto = '';
+  if (r.config.fotoVer) {
+    if (r.foto) { foto = r.foto; guardar('sal_foto', { ver: r.config.fotoVer, datos: r.foto }); }
+    else foto = cache.datos || '';
+  }
+  const copia = Object.assign({}, r); delete copia.foto; guardar('sal_inicio', copia);
+  montar(foto);
   if (codigo) return verCita(codigo);
-  pintarServicios();
-  pintarMisCitas();
-  ir(1);
-  if (location.hash && document.querySelector(location.hash)) document.querySelector(location.hash).scrollIntoView();
-  cargarGaleria().then(cargarFotosServicios);
+  if (primera) {
+    pintarServicios(); pintarMisCitas(); ir(1);
+    if (location.hash && document.querySelector(location.hash)) document.querySelector(location.hash).scrollIntoView();
+  } else {                                                     // llegó la versión nueva: se actualiza sin mover a la clienta
+    elegidos = elegidos.filter(id => D.servicios.some(s => s.id === id));
+    pintarServicios(); marcarElegidos(); pintarMisCitas();
+    if (pasoActual === 1) pintarBarra();
+    if (pasoActual === 2) pintarDias();
+  }
+  cargarMiniaturas(minisRed);
   setInterval(async () => { try { pintarEstado((await api('estado')).estado); } catch (e) {} }, 120000);
+}
+
+/* ---------- fotos: miniaturas primero, foto completa al abrirla ---------- */
+const minis = {};                       // 'S:<servicio>:<foto>' o 'G:<foto>' -> miniatura
+let galeriaIds = [];
+const galeriaGrande = {};               // posición en la galería -> foto completa
+const clavesNecesarias = () => {
+  const s = D.servicios.filter(x => x.fotos.length).map(x => 'S:' + x.id + ':' + x.fotos[0]);
+  let g = []; try { g = JSON.parse(cfg.galeria || '[]'); } catch (e) {}
+  return { s, g: g.slice(0, 8).map(f => 'G:' + f), total: g.length, ids: g };
+};
+
+function pintarMinis() {
+  D.servicios.forEach(s => {
+    if (!s.fotos.length) return;
+    const dato = minis['S:' + s.id + ':' + s.fotos[0]], caja = document.querySelector('.srv-img[data-img="' + CSS.escape(s.id) + '"]');
+    if (!dato || !caja) return;
+    if (!fotosSrv[s.id]) fotosSrv[s.id] = [dato];
+    if (!caja.querySelector('.srv-foto')) {
+      const m = caja.querySelector('.mono'); if (m) m.remove();
+      caja.insertAdjacentHTML('afterbegin', '<img class="srv-foto" alt="" decoding="async" src="' + esc(dato) + '">');
+    }
+  });
+  const lista = galeriaIds.map(f => minis['G:' + f]).filter(Boolean);
+  if (lista.length && lista.length >= galeria.length) {
+    galeria = lista;
+    $('#galeriaSec').classList.remove('oculto');
+    document.querySelectorAll('.nav-gal').forEach(a => a.classList.remove('oculto'));
+    $('#galeria').innerHTML = galeria.map((d, i) => '<button type="button" data-g="' + i + '" aria-label="Ver foto ' + (i + 1) + '"><img alt="" decoding="async" src="' + esc(d) + '"></button>').join('');
+    $('#masGaleria').classList.toggle('oculto', galeria.length >= galeriaTotal);
+  }
+  const primera = lista[0] || Object.keys(minis).filter(k => k.indexOf('S:') === 0).map(k => minis[k])[0];
+  ponerPortada(primera);
+}
+
+async function cargarMiniaturas(deRed) {
+  const n = clavesNecesarias(), todas = n.s.concat(n.g);
+  galeriaTotal = n.total; galeriaIds = n.ids.slice(0, Math.max(8, galeria.length));
+  Object.assign(minis, await almacen.leer(todas));
+  pintarMinis();
+  if (todas.every(k => minis[k])) return mejorarPortada();      // todo estaba guardado: ni una consulta
+  let r = null;
+  try { r = await (deRed || api('miniaturas', { cuantas: 8 })); } catch (e) {}
+  if (!r) {                                                     // servidor de una versión anterior: se cargan como antes
+    await cargarGaleria(); await cargarFotosServicios(); return;
+  }
+  const nuevas = {};
+  r.servicios.forEach(x => { nuevas['S:' + x.id + ':' + x.foto] = x.datos; });
+  r.galeria.forEach(x => { nuevas['G:' + x.id] = x.datos; });
+  Object.assign(minis, nuevas); almacen.guardar(nuevas);
+  galeriaTotal = r.total;
+  pintarMinis();
+  mejorarPortada();
+}
+
+/** La portada se ve primero con la miniatura y enseguida se cambia por la foto completa. */
+async function mejorarPortada() {
+  if (!galeriaIds.length || !minis['G:' + galeriaIds[0]]) return;
+  const clave = 'F:G:' + galeriaIds[0];
+  let dato = (await almacen.leer([clave]))[clave];
+  if (!dato) {
+    try { const r = await api('galeria', { desde: 0, cuantas: 1 }); dato = r.fotos[0] && r.fotos[0].datos; } catch (e) {}
+    if (dato) almacen.guardar({ [clave]: dato });
+  }
+  if (dato) { galeriaGrande[0] = dato; $('#heroImg').src = dato; $('#heroImg').classList.remove('oculto'); }
+}
+
+function marcarElegidos() {
+  document.querySelectorAll('.srv').forEach(el => { const si = elegidos.includes(el.dataset.id); el.classList.toggle('sel', si); el.setAttribute('aria-checked', si); });
 }
 
 /* ---------- paso 1: servicios ---------- */
@@ -579,8 +706,8 @@ async function cargarFotosServicios() {
       fotosSrv[s.id] = r.fotos.map(f => f.datos);
       const caja = document.querySelector('.srv-img[data-img="' + CSS.escape(s.id) + '"]');
       if (caja && fotosSrv[s.id].length) {
-        caja.querySelector('.mono').remove();
-        caja.insertAdjacentHTML('afterbegin', '<img class="srv-foto" alt="" loading="lazy" src="' + esc(fotosSrv[s.id][0]) + '">');
+        const m = caja.querySelector('.mono'); if (m) m.remove();
+        if (!caja.querySelector('.srv-foto')) caja.insertAdjacentHTML('afterbegin', '<img class="srv-foto" alt="" loading="lazy" src="' + esc(fotosSrv[s.id][0]) + '">');
         ponerPortada(fotosSrv[s.id][0]);
       }
     } catch (e) {}
@@ -591,8 +718,8 @@ async function cargarFotosServicios() {
 let galeria = [], galeriaTotal = 0;
 async function cargarGaleria() {
   try {
-    const r = await api('galeria', { desde: galeria.length, cuantas: 6 });
-    galeriaTotal = r.total; galeria = galeria.concat(r.fotos.map(f => f.datos));
+    const r = await api('galeria', { desde: galeria.length, cuantas: 6, mini: true });
+    galeriaTotal = r.total; galeria = galeria.concat(r.fotos.map(f => f.datos)); galeriaIds = galeriaIds.concat(r.fotos.map(f => f.id)).filter((v, i, a) => a.indexOf(v) === i);
     if (!galeria.length) return;
     $('#galeriaSec').classList.remove('oculto');
     document.querySelectorAll('.nav-gal').forEach(a => a.classList.remove('oculto'));
@@ -615,15 +742,23 @@ function abrirVisor(id) {
   visor = { lista: fotosSrv[id], i: 0, nombre: s ? s.nombre : '', id };
   pintarVisor();
   $('#visor').classList.remove('oculto');
-  if (s && fotosSrv[id].length < s.fotos.length) {          // el resto de los diseños se trae al abrir la galería
+  if (s && !fotosCompletas[id]) {                              // las fotos completas se traen al abrir
     api('fotosServicio', { id }).then(r => {
-      fotosSrv[id] = r.fotos.map(f => f.datos);
+      fotosSrv[id] = r.fotos.map(f => f.datos); fotosCompletas[id] = true;
       if (visor.id === id) { visor.lista = fotosSrv[id]; pintarVisor(); }
     }).catch(() => {});
   }
 }
 function pintarVisor() {
-  $('#visorImg').src = visor.lista[visor.i];
+  const enGaleria = visor.id === '_g', i = visor.i;
+  $('#visorImg').src = enGaleria && galeriaGrande[i] ? galeriaGrande[i] : visor.lista[i];
+  if (enGaleria && !galeriaGrande[i]) {                        // se ve la miniatura y enseguida llega la foto completa
+    api('galeria', { desde: i, cuantas: 1 }).then(r => {
+      if (!r.fotos[0]) return;
+      galeriaGrande[i] = r.fotos[0].datos;
+      if (visor.id === '_g' && visor.i === i && !$('#visor').classList.contains('oculto')) $('#visorImg').src = galeriaGrande[i];
+    }).catch(() => {});
+  }
   $('#visorTxt').textContent = visor.nombre + ', ' + (visor.id === '_g' ? 'foto ' : 'diseño ') + (visor.i + 1) + ' de ' + visor.lista.length;
   const uno = visor.lista.length < 2;
   $('#visorAnt').classList.toggle('oculto', uno); $('#visorSig').classList.toggle('oculto', uno);
