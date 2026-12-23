@@ -1,0 +1,643 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#b83b6a">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>Reservá tu cita</title>
+<style>
+  :root { --c: #b83b6a; --tinta: #2b2230; --fondo: #fbf6f8; --tarjeta: #ffffff; --sobre: #ffffff;
+    --gris: color-mix(in srgb, var(--tinta) 62%, var(--fondo)); --linea: color-mix(in srgb, var(--tinta) 14%, var(--fondo)); --ok: #1f8a5b; --mal: #c0392b; --aviso: #b7791f; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: var(--tinta); background: var(--fondo); line-height: 1.45; }
+  main { max-width: 560px; margin: 0 auto; padding: 0 16px 120px; }
+  header { text-align: center; padding: 28px 0 8px; }
+  #foto { width: 104px; height: 104px; border-radius: 50%; object-fit: cover; border: 3px solid #fff; box-shadow: 0 4px 18px rgba(0,0,0,.12); display: none; margin: 0 auto 12px; }
+  h1 { margin: 0; font-size: 1.6rem; letter-spacing: -.01em; }
+  .eslogan { color: var(--gris); margin: 4px 0 0; }
+  .dir { color: var(--gris); font-size: .88rem; margin: 4px 0 0; }
+  .estado { display: inline-flex; align-items: center; gap: 8px; margin-top: 14px; padding: 7px 14px; border-radius: 999px; font-size: .9rem; font-weight: 600; background: var(--tarjeta); border: 1px solid var(--linea); }
+  .estado i { width: 9px; height: 9px; border-radius: 50%; background: var(--gris); }
+  .estado.libre i { background: var(--ok); } .estado.ocupada i { background: var(--aviso); animation: pulso 1.4s infinite; }
+  @keyframes pulso { 50% { opacity: .35; } }
+  h2 { font-size: 1.05rem; margin: 26px 0 10px; }
+  h3 { font-size: .78rem; text-transform: uppercase; letter-spacing: .08em; color: var(--gris); margin: 22px 0 8px; }
+  .srv { display: flex; gap: 12px; align-items: center; background: var(--tarjeta); border: 1.5px solid var(--linea); border-radius: 14px; padding: 10px 12px; margin-bottom: 8px; cursor: pointer; }
+  .srv.sel { border-color: var(--c); box-shadow: 0 0 0 3px color-mix(in srgb, var(--c) 18%, transparent); }
+  .srv .mini { width: 58px; height: 58px; border-radius: 10px; object-fit: cover; flex: none; background: var(--fondo); border: 0; padding: 0; cursor: zoom-in; position: relative; overflow: hidden; }
+  .srv .mini img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .srv .mini span { position: absolute; right: 3px; bottom: 3px; background: rgba(0,0,0,.6); color: #fff; font-size: .68rem; padding: 1px 5px; border-radius: 6px; }
+  .srv .info { flex: 1; min-width: 0; }
+  .srv b { display: block; }
+  .srv small { color: var(--gris); display: block; }
+  .srv .precio { text-align: right; white-space: nowrap; font-weight: 700; }
+  .srv .precio small { font-weight: 400; }
+  .srv .precio s { display: block; color: var(--gris); font-weight: 400; font-size: .85rem; }
+  .etq { display: inline-block; background: var(--c); color: var(--sobre); font-size: .68rem; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; padding: 1px 7px; border-radius: 6px; margin-right: 6px; vertical-align: 2px; }
+  .srv.promo { background: color-mix(in srgb, var(--c) 8%, var(--tarjeta)); }
+  .srv .marca { width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--linea); flex: none; display: grid; place-items: center; color: transparent; font-size: .8rem; }
+  .srv.sel .marca { background: var(--c); border-color: var(--c); color: var(--sobre); }
+  .dias { display: flex; gap: 8px; overflow-x: auto; padding: 2px 0 10px; scrollbar-width: thin; }
+  .dia { flex: none; width: 62px; padding: 8px 0; text-align: center; background: var(--tarjeta); border: 1.5px solid var(--linea); border-radius: 12px; cursor: pointer; font: inherit; color: inherit; }
+  .dia small { display: block; color: var(--gris); text-transform: capitalize; }
+  .dia b { font-size: 1.15rem; }
+  .dia:disabled { opacity: .4; cursor: not-allowed; }
+  .dia.sel, .hora.sel { background: var(--c); border-color: var(--c); color: var(--sobre); } .dia.sel small { color: var(--sobre); }
+  .horas { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 8px; }
+  .hora { padding: 10px 0; background: var(--tarjeta); border: 1.5px solid var(--linea); border-radius: 10px; cursor: pointer; font: inherit; color: inherit; font-weight: 600; }
+  label { display: block; font-size: .88rem; font-weight: 600; margin: 14px 0 4px; }
+  input, textarea, select { min-width: 0; width: 100%; padding: 12px; border: 1.5px solid var(--linea); border-radius: 10px; font: inherit; background: var(--tarjeta); color: inherit; }
+  input[type=checkbox] { width: auto; margin-right: 6px; }
+  input:focus, textarea:focus, button:focus-visible { outline: 3px solid color-mix(in srgb, var(--c) 35%, transparent); outline-offset: 1px; }
+  .btn { display: block; width: 100%; padding: 14px; border: 0; border-radius: 12px; background: var(--c); color: var(--sobre); font: inherit; font-weight: 700; cursor: pointer; text-align: center; text-decoration: none; margin-top: 12px; }
+  .btn.sec { background: var(--tarjeta); color: var(--tinta); border: 1.5px solid var(--linea); }
+  .btn.wa { background: #1fa855; color: #fff; } .btn.peligro { background: var(--tarjeta); color: var(--mal); border: 1.5px solid var(--mal); }
+  .btn:disabled { opacity: .55; cursor: wait; }
+  .barra { position: fixed; left: 0; right: 0; bottom: 0; background: var(--tarjeta); border-top: 1px solid var(--linea); padding: 10px 16px calc(10px + env(safe-area-inset-bottom)); box-shadow: 0 -6px 20px rgba(0,0,0,.06); }
+  .barra div { max-width: 560px; margin: 0 auto; display: flex; align-items: center; gap: 12px; }
+  .barra p { margin: 0; flex: 1; font-size: .9rem; } .barra p b { display: block; font-size: 1.05rem; }
+  .barra .btn { width: auto; margin: 0; padding: 12px 22px; }
+  .tarjeta { background: var(--tarjeta); border: 1px solid var(--linea); border-radius: 16px; padding: 18px; margin-top: 16px; }
+  .tarjeta dl { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; }
+  .tarjeta dt { color: var(--gris); } .tarjeta dd { margin: 0; font-weight: 600; }
+  .insignia { display: inline-block; padding: 4px 12px; border-radius: 999px; font-weight: 700; font-size: .85rem; color: #fff; background: var(--gris); }
+  .insignia.pendiente { background: var(--aviso); } .insignia.aprobada, .insignia.facturada { background: var(--ok); } .insignia.rechazada, .insignia.cancelada, .insignia.no_asistio { background: var(--mal); }
+  .error { color: var(--mal); font-weight: 600; margin: 10px 0 0; min-height: 1.3em; }
+  .nota { color: var(--gris); font-size: .9rem; }
+  .volver { background: none; border: 0; color: var(--c); font: inherit; font-weight: 600; cursor: pointer; padding: 6px 0; }
+  .oculto { display: none !important; }
+  #carga { text-align: center; padding: 80px 0; color: var(--gris); }
+  #visor { position: fixed; inset: 0; background: rgba(20,12,18,.94); display: flex; flex-direction: column; align-items: center; justify-content: center; z-index: 9; padding: 16px; }
+  #visor img { max-width: 100%; max-height: 74vh; border-radius: 12px; }
+  #visor p { color: #fff; margin: 12px 0; text-align: center; }
+  #visor nav { display: flex; gap: 10px; }
+  #visor button { background: rgba(255,255,255,.14); color: #fff; border: 0; border-radius: 10px; padding: 12px 20px; font: inherit; font-weight: 600; cursor: pointer; }
+  .trampa { position: absolute; left: -9999px; }
+  .gal { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+  .gal button { padding: 0; border: 0; background: var(--linea); border-radius: 10px; overflow: hidden; aspect-ratio: 1; cursor: zoom-in; }
+  .gal img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .sellos { letter-spacing: 3px; font-size: 1.2rem; color: var(--c); }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <img id="foto" alt="">
+    <h1 id="nombre">&nbsp;</h1>
+    <p class="eslogan" id="eslogan"></p>
+    <p class="dir" id="direccion"></p>
+    <div class="estado oculto" id="estado"><i></i><span></span></div>
+  </header>
+
+  <div id="carga">Cargando…</div>
+
+  <section id="paso1" class="oculto">
+    <div id="misCitas"></div>
+    <h2>1. Elegí tus servicios</h2>
+    <div id="servicios"></div>
+    <div id="galeriaSec" class="oculto"><h2>Nuestros trabajos</h2><div class="gal" id="galeria"></div>
+      <button class="btn sec oculto" id="masGaleria">Ver más fotos</button></div>
+  </section>
+
+  <section id="paso2" class="oculto">
+    <button class="volver" data-ir="1" id="volver2">← Cambiar servicios</button>
+    <h2 id="titulo2">2. Elegí día y hora</h2>
+    <p class="nota" id="resumen2"></p>
+    <div class="dias" id="dias"></div>
+    <div class="horas" id="horas"></div>
+    <p class="nota" id="sinHoras"></p>
+  </section>
+
+  <section id="paso3" class="oculto">
+    <button class="volver" data-ir="2">← Cambiar día u hora</button>
+    <h2>3. Tus datos</h2>
+    <div class="tarjeta" id="resumen3"></div>
+    <form id="form">
+      <label for="cliente">Nombre y apellido</label>
+      <input id="cliente" required maxlength="60" autocomplete="name">
+      <label for="telefono">WhatsApp o teléfono</label>
+      <input id="telefono" required inputmode="tel" maxlength="20" autocomplete="tel">
+      <label for="notaC">Nota (opcional)</label>
+      <textarea id="notaC" rows="2" maxlength="300" placeholder="Diseño, color, alergias…"></textarea>
+      <label for="cumpleDia">Tu cumpleaños (opcional)</label>
+      <div style="display:flex;gap:8px"><select id="cumpleDia" aria-label="Día de cumpleaños"></select><select id="cumpleMes" aria-label="Mes de cumpleaños"></select></div>
+      <label for="cupon">Cupón de descuento (opcional)</label>
+      <div style="display:flex;gap:8px"><input id="cupon" maxlength="20" autocomplete="off" style="text-transform:uppercase"><button type="button" class="btn sec" id="btnCupon" style="width:auto;margin:0">Aplicar</button></div>
+      <p class="nota" id="cuponMsg" role="status"></p>
+      <input class="trampa" id="web" tabindex="-1" autocomplete="off" aria-hidden="true">
+      <p class="nota" id="anticipoNota" style="white-space:pre-line"></p>
+      <div class="tarjeta oculto" id="politicaCaja"><p id="politicaTxt" style="white-space:pre-line;margin-top:0"></p>
+        <label style="font-weight:400;margin:0"><input type="checkbox" id="acepto">Leí y acepto estas condiciones</label></div>
+      <p class="error" id="error3" role="alert"></p>
+      <button class="btn" id="btnReservar">Solicitar cita</button>
+      <p class="nota">Tu cita queda pendiente hasta que el salón la apruebe.</p>
+      <p class="nota" id="privacidad"></p>
+    </form>
+  </section>
+
+  <section id="vistaCita" class="oculto"></section>
+  <button class="btn sec oculto" id="btnInstalar">Instalar esta página en mi teléfono</button>
+</main>
+
+<div class="barra oculto" id="barra"><div><p id="barraTxt"></p><button class="btn" id="btnSeguir">Continuar</button></div></div>
+
+<div id="visor" class="oculto" role="dialog" aria-label="Diseños">
+  <img id="visorImg" alt="">
+  <p id="visorTxt"></p>
+  <nav><button id="visorAnt">‹ Anterior</button><button id="visorCerrar">Cerrar</button><button id="visorSig">Siguiente ›</button></nav>
+</div>
+
+<script src="config.js"></script>
+<script>
+const $ = s => document.querySelector(s);
+const esc = t => String(t == null ? '' : t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const guardar = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+const cargar = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } };
+
+const VERSION_PAGINA = '2.4';            // debe coincidir con VERSION de Code.gs
+let D = null, cfg = {}, elegidos = [], fechaSel = null, horaSel = null, cuponOk = null;
+let cambio = null;                       // cita que la clienta está cambiando de fecha (o null)
+const fotosSrv = {};          // id de servicio -> [dataURL]
+let visor = { lista: [], i: 0, nombre: '' };
+
+async function api(accion, datos) {
+  if (!/^https:\/\/script\.google\.com\//.test(API_URL)) throw new Error('Falta configurar la dirección del servidor en config.js');
+  let j;
+  try {
+    const r = await fetch(API_URL, { method: 'POST', body: JSON.stringify({ accion, datos: datos || {} }) });
+    j = JSON.parse(await r.text());
+  } catch (e) {
+    if (!navigator.onLine) throw new Error('No hay conexión a internet. Revisá tu conexión e intentá de nuevo.');
+    throw new Error('No se pudo conectar con el salón en este momento. Intentá de nuevo en unos segundos.');
+  }
+  if (!j.ok) throw new Error(j.error || 'No se pudo completar');
+  return j;
+}
+
+/* ---------- formato ---------- */
+const aMin = h => { const p = h.split(':'); return +p[0] * 60 + +p[1]; };
+const aHora = m => String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
+const hora12 = m => { const h = Math.floor(m / 60), x = h % 12 || 12; return x + ':' + String(m % 60).padStart(2, '0') + (h < 12 ? ' a. m.' : ' p. m.'); };
+const durTxt = m => (m >= 60 ? Math.floor(m / 60) + ' h' : '') + (m % 60 ? (m >= 60 ? ' ' : '') + (m % 60) + ' min' : '');
+const cs = n => 'C$ ' + Number(n).toLocaleString('en-US', { minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 });
+const us = n => 'US$ ' + (Number(n) / (Number(cfg.tipoCambio) || 1)).toFixed(2);
+const fechaObj = f => new Date(f + 'T12:00:00');
+const fechaLarga = f => fechaObj(f).toLocaleDateString('es', { weekday: 'long', day: 'numeric', month: 'long' });
+const sumarDias = (f, n) => { const d = new Date(f + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
+const waNumero = n => { n = String(n || '').replace(/\D/g, ''); return n.length <= 8 && n ? (cfg.codigoPais || '') + n : n; };
+const waLink = (n, txt) => 'https://wa.me/' + waNumero(n) + '?text=' + encodeURIComponent(txt);
+const paginaBase = () => location.href.split(/[?#]/)[0];
+
+/** Aplica los colores de Ajustes. El color del texto sobre los botones se elige solo (claro u oscuro) para que siempre se lea. */
+function luminancia(h) {
+  const n = [1, 3, 5].map(i => parseInt(h.substr(i, 2), 16) / 255).map(v => (v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4)));
+  return 0.2126 * n[0] + 0.7152 * n[1] + 0.0722 * n[2];
+}
+const contraste = (a, b) => { const x = luminancia(a), y = luminancia(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
+function aplicarColores(o) {
+  o = o || cfg;
+  const hex = (v, d) => (/^#[0-9a-f]{6}$/i.test(v || '') ? v : d), r = document.documentElement.style;
+  const c = hex(o.color, '#b83b6a'), f = hex(o.colorFondo, '#fbf6f8'), t = hex(o.colorTexto, '#2b2230'), s = hex(o.colorTarjeta, '#ffffff');
+  r.setProperty('--c', c); r.setProperty('--fondo', f); r.setProperty('--tinta', t); r.setProperty('--tarjeta', s);
+  r.setProperty('--sobre', contraste(c, '#ffffff') >= contraste(c, '#1d1420') ? '#ffffff' : '#1d1420');
+  const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = c;
+  return { c, f, t, s };
+}
+
+/* ---------- alarma en el calendario del teléfono (.ics) ---------- */
+function archivoIcs(citas, minutosAntes, titulo) {
+  const z = n => String(n).padStart(2, '0');
+  const utc = d => d.getUTCFullYear() + z(d.getUTCMonth() + 1) + z(d.getUTCDate()) + 'T' + z(d.getUTCHours()) + z(d.getUTCMinutes()) + '00Z';
+  const t = v => String(v == null ? '' : v).replace(/\\/g, '\\\\').replace(/\r?\n/g, '\\n').replace(/([,;])/g, '\\$1');
+  const L = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Reservas del salon//ES', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH'];
+  citas.forEach(c => {
+    const ini = new Date(c.fecha + 'T' + c.inicio + ':00' + (cfg.utcOffset || '-06:00')), fin = new Date(ini.getTime() + c.duracion * 60000);
+    L.push('BEGIN:VEVENT', 'UID:' + c.id + '@reservas-salon', 'DTSTAMP:' + utc(new Date()), 'DTSTART:' + utc(ini), 'DTEND:' + utc(fin),
+      'SUMMARY:' + t(titulo(c)), 'DESCRIPTION:' + t(c.servicios.map(x => x.nombre).join(' + ')), 'LOCATION:' + t(cfg.direccion || cfg.nombre || ''),
+      'BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:' + t(titulo(c)), 'TRIGGER:-PT' + Math.max(0, Math.round(minutosAntes)) + 'M', 'END:VALARM', 'END:VEVENT');
+  });
+  L.push('END:VCALENDAR');
+  return L.join('\r\n') + '\r\n';
+}
+function descargarIcs(nombre, texto) {
+  const url = URL.createObjectURL(new Blob([texto], { type: 'text/calendar;charset=utf-8' }));
+  // iPhone y iPad: al abrir el archivo, Safari muestra directamente «Agregar al calendario».
+  const esApple = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  if (esApple) { location.href = url; return; }
+  // Android y computadora: se descarga el archivo .ics; al tocarlo se abre la app de calendario.
+  const a = document.createElement('a'); a.href = url; a.download = nombre;
+  document.body.appendChild(a); a.click(); a.remove();
+}
+const minutosTxt = m => (m >= 60 && m % 60 === 0 ? (m / 60 === 1 ? '1 hora' : m / 60 + ' horas') : m + ' minutos');
+
+/* ---------- inicio ---------- */
+function pintarCabecera(foto) {
+  aplicarColores();
+  document.title = 'Reservá tu cita · ' + (cfg.nombre || '');
+  $('#nombre').textContent = cfg.nombre || '';
+  $('#eslogan').textContent = cfg.eslogan || '';
+  $('#direccion').textContent = cfg.direccion || '';
+  if (foto) { $('#foto').src = foto; $('#foto').style.display = 'block'; document.querySelector('link[rel=apple-touch-icon]').href = foto; }
+  else $('#foto').style.display = 'none';
+}
+
+function pintarEstado(e) {
+  const el = $('#estado');
+  el.classList.remove('oculto', 'libre', 'ocupada');
+  let t;
+  if (e.atendiendo) { el.classList.add('ocupada'); t = 'Atendiendo a una clienta en este momento · se desocupa a las ' + hora12(aMin(e.hasta)); }
+  else if (e.abierto) { el.classList.add('libre'); t = 'Disponible ahora'; }
+  else t = 'Cerrado en este momento';
+  el.querySelector('span').textContent = t;
+}
+
+async function iniciar() {
+  const cache = cargar('sal_foto', {});
+  try {
+    D = await api('inicio', { fotoVer: cache.ver || '' });
+  } catch (e) {
+    $('#carga').innerHTML = esc(e.message) + '<button class="btn sec" id="reintentar" style="max-width:240px;margin:16px auto 0">Reintentar</button>';
+    $('#reintentar').onclick = () => location.reload();
+    return;
+  }
+  cfg = D.config;
+  let foto = '';
+  if (cfg.fotoVer) {
+    if (D.foto) { foto = D.foto; guardar('sal_foto', { ver: cfg.fotoVer, datos: D.foto }); }
+    else foto = cache.datos || '';
+  }
+  pintarCabecera(foto);
+  pintarEstado(D.estado);
+  $('#politicaTxt').textContent = cfg.politica || '';
+  $('#politicaCaja').classList.toggle('oculto', !cfg.politica);
+  $('#acepto').required = !!cfg.politica;
+  $('#privacidad').textContent = cfg.privacidad || '';
+  $('#carga').classList.add('oculto');
+  const codigo = new URLSearchParams(location.search).get('cita');
+  if (codigo) return verCita(codigo);
+  pintarServicios();
+  pintarMisCitas();
+  ir(1);
+  cargarFotosServicios().then(cargarGaleria);
+  setInterval(async () => { try { pintarEstado((await api('estado')).estado); } catch (e) {} }, 120000);
+}
+
+/* ---------- paso 1: servicios ---------- */
+function pintarServicios() {
+  const grupos = {};
+  const promo = s => s.combo.length > 0 || s.enOferta;
+  if (D.servicios.some(promo)) grupos['Ofertas y combos'] = D.servicios.filter(promo);
+  D.servicios.filter(s => !promo(s)).forEach(s => (grupos[s.categoria] = grupos[s.categoria] || []).push(s));
+  $('#servicios').innerHTML = Object.keys(grupos).map(g => '<h3>' + esc(g) + '</h3>' + grupos[g].map(s =>
+    '<div class="srv' + (promo(s) ? ' promo' : '') + '" data-id="' + esc(s.id) + '" role="checkbox" aria-checked="false" tabindex="0">' +
+      (s.fotos.length ? '<button type="button" class="mini" data-fotos="' + esc(s.id) + '" aria-label="Ver diseños de ' + esc(s.nombre) + '"></button>' : '') +
+      '<div class="info"><b>' + (s.combo.length ? '<span class="etq">Combo</span>' : (s.enOferta ? '<span class="etq">Oferta</span>' : '')) + esc(s.nombre) + '</b>' +
+        (s.incluye.length ? '<small>Incluye: ' + esc(s.incluye.join(' + ')) + '</small>' : '') +
+        '<small>' + esc(durTxt(s.duracion)) + (s.descripcion ? ' · ' + esc(s.descripcion) : '') +
+        (s.enOferta && s.ofertaHasta ? ' · hasta el ' + esc(fechaObj(s.ofertaHasta).toLocaleDateString('es', { day: 'numeric', month: 'long' })) : '') + '</small></div>' +
+      '<div class="precio">' + (s.precioNormal ? '<s>' + cs(s.precioNormal) + '</s>' : '') + cs(s.precio) + '<small>' + us(s.precio) + '</small></div>' +
+      '<span class="marca">✓</span></div>').join('')).join('') || '<p class="nota">Todavía no hay servicios publicados.</p>';
+}
+
+async function cargarFotosServicios() {
+  for (const s of D.servicios) {
+    if (!s.fotos.length) continue;
+    try {
+      const r = await api('fotosServicio', { id: s.id, solo: true });
+      fotosSrv[s.id] = r.fotos.map(f => f.datos);
+      const b = document.querySelector('.mini[data-fotos="' + CSS.escape(s.id) + '"]');
+      if (b && fotosSrv[s.id].length) {
+        b.innerHTML = '<img alt="" src="' + esc(fotosSrv[s.id][0]) + '">' + (s.fotos.length > 1 ? '<span>' + s.fotos.length + ' fotos</span>' : '');
+      }
+    } catch (e) {}
+  }
+}
+
+/* ---------- galería «Nuestros trabajos» ---------- */
+let galeria = [], galeriaTotal = 0;
+async function cargarGaleria() {
+  try {
+    const r = await api('galeria', { desde: galeria.length, cuantas: 6 });
+    galeriaTotal = r.total; galeria = galeria.concat(r.fotos.map(f => f.datos));
+    if (!galeria.length) return;
+    $('#galeriaSec').classList.remove('oculto');
+    $('#galeria').innerHTML = galeria.map((d, i) => '<button type="button" data-g="' + i + '" aria-label="Ver foto ' + (i + 1) + '"><img alt="" loading="lazy" src="' + esc(d) + '"></button>').join('');
+    $('#masGaleria').classList.toggle('oculto', galeria.length >= galeriaTotal);
+    if (visor.id === '_g') { visor.lista = galeria; pintarVisor(); }
+  } catch (e) {}
+}
+$('#masGaleria').onclick = cargarGaleria;
+$('#galeria').addEventListener('click', e => {
+  const b = e.target.closest('[data-g]'); if (!b) return;
+  visor = { lista: galeria, i: +b.dataset.g, nombre: 'Nuestros trabajos', id: '_g' };
+  pintarVisor(); $('#visor').classList.remove('oculto');
+});
+
+function abrirVisor(id) {
+  const s = D.servicios.find(x => x.id === id);
+  if (!fotosSrv[id] || !fotosSrv[id].length) return;
+  visor = { lista: fotosSrv[id], i: 0, nombre: s ? s.nombre : '', id };
+  pintarVisor();
+  $('#visor').classList.remove('oculto');
+  if (s && fotosSrv[id].length < s.fotos.length) {          // el resto de los diseños se trae al abrir la galería
+    api('fotosServicio', { id }).then(r => {
+      fotosSrv[id] = r.fotos.map(f => f.datos);
+      if (visor.id === id) { visor.lista = fotosSrv[id]; pintarVisor(); }
+    }).catch(() => {});
+  }
+}
+function pintarVisor() {
+  $('#visorImg').src = visor.lista[visor.i];
+  $('#visorTxt').textContent = visor.nombre + ' · ' + (visor.id === '_g' ? 'foto ' : 'diseño ') + (visor.i + 1) + ' de ' + visor.lista.length;
+  const uno = visor.lista.length < 2;
+  $('#visorAnt').classList.toggle('oculto', uno); $('#visorSig').classList.toggle('oculto', uno);
+}
+$('#visorAnt').onclick = () => { visor.i = (visor.i - 1 + visor.lista.length) % visor.lista.length; pintarVisor(); };
+$('#visorSig').onclick = () => { visor.i = (visor.i + 1) % visor.lista.length; pintarVisor(); };
+$('#visorCerrar').onclick = () => $('#visor').classList.add('oculto');
+$('#visor').onclick = e => { if (e.target.id === 'visor') $('#visor').classList.add('oculto'); };
+
+const totales = () => {
+  const l = D.servicios.filter(s => elegidos.includes(s.id));
+  return { lista: l, total: l.reduce((t, s) => t + s.precio, 0), dur: l.reduce((t, s) => t + s.duracion, 0) };
+};
+
+function alternar(id) {
+  elegidos = elegidos.includes(id) ? elegidos.filter(x => x !== id) : elegidos.concat(id);
+  document.querySelectorAll('.srv').forEach(el => {
+    const si = elegidos.includes(el.dataset.id);
+    el.classList.toggle('sel', si); el.setAttribute('aria-checked', si);
+  });
+  pintarBarra();
+}
+
+function pintarBarra() {
+  const t = totales();
+  $('#barra').classList.toggle('oculto', !t.lista.length || !$('#paso1').offsetParent);
+  $('#barraTxt').innerHTML = t.lista.length + (t.lista.length === 1 ? ' servicio' : ' servicios') + ' · ' + esc(durTxt(t.dur)) +
+    '<b>' + cs(t.total) + ' <span class="nota">(' + us(t.total) + ')</span></b>';
+}
+
+$('#servicios').addEventListener('click', e => {
+  const f = e.target.closest('[data-fotos]');
+  if (f) { e.stopPropagation(); return abrirVisor(f.dataset.fotos); }
+  const s = e.target.closest('.srv'); if (s) alternar(s.dataset.id);
+});
+$('#servicios').addEventListener('keydown', e => {
+  if ((e.key === ' ' || e.key === 'Enter') && e.target.classList.contains('srv')) { e.preventDefault(); alternar(e.target.dataset.id); }
+});
+
+/* ---------- paso 2: día y hora ---------- */
+function huecos(fecha, dur) {
+  const h = cfg.horarios[fechaObj(fecha).getDay()];
+  if (!h || !h.activo) return [];
+  const abre = aMin(h.abre), cierra = aMin(h.cierra), paso = +cfg.intervalo || 30;
+  const pd = h.pausaDesde ? aMin(h.pausaDesde) : -1, ph = h.pausaHasta ? aMin(h.pausaHasta) : -1;      // descanso del salón
+  // al cambiar una cita, su propio horario no cuenta como ocupado
+  const oc = D.ocupado.filter(o => o.fecha === fecha && !(cambio && fecha === cambio.fecha && o.ini === aMin(cambio.inicio)));
+  const minimo = fecha === D.hoy ? D.ahoraMin + (+cfg.anticipacionMin || 0) : -1;
+  const out = [];
+  for (let t = abre; t + dur <= cierra; t += paso) {
+    if (t < minimo) continue;
+    if (pd >= 0 && t < ph && t + dur > pd) continue;
+    if (oc.some(o => t < o.fin && t + dur > o.ini)) continue;
+    out.push(t);
+  }
+  return out;
+}
+
+function pintarDias() {
+  const t = cambio ? { dur: cambio.duracion, total: neto(cambio), lista: cambio.servicios } : totales(), n = +cfg.diasReserva || 30;
+  $('#volver2').textContent = cambio ? '← Volver a mi cita' : '← Cambiar servicios';
+  $('#titulo2').textContent = cambio ? 'Elegí el nuevo día y hora' : '2. Elegí día y hora';
+  let html = '', primero = null;
+  for (let i = 0; i <= n; i++) {
+    const f = sumarDias(D.hoy, i), libre = huecos(f, t.dur).length > 0, d = fechaObj(f);
+    if (libre && !primero) primero = f;
+    html += '<button class="dia" data-f="' + f + '"' + (libre ? '' : ' disabled') + '><small>' +
+      (i === 0 ? 'hoy' : d.toLocaleDateString('es', { weekday: 'short' }).replace('.', '')) + '</small><b>' + d.getDate() + '</b><small>' +
+      d.toLocaleDateString('es', { month: 'short' }).replace('.', '') + '</small></button>';
+  }
+  $('#dias').innerHTML = html;
+  $('#resumen2').textContent = t.lista.map(s => s.nombre).join(' + ') + ' · ' + durTxt(t.dur) + ' · ' + cs(t.total);
+  if (!fechaSel || !huecos(fechaSel, t.dur).length) fechaSel = primero;
+  horaSel = null;
+  pintarHoras();
+}
+
+function pintarHoras() {
+  document.querySelectorAll('.dia').forEach(b => b.classList.toggle('sel', b.dataset.f === fechaSel));
+  const hs = fechaSel ? huecos(fechaSel, cambio ? cambio.duracion : totales().dur) : [];
+  $('#horas').innerHTML = hs.map(m => '<button class="hora' + (m === horaSel ? ' sel' : '') + '" data-m="' + m + '">' + hora12(m) + '</button>').join('');
+  $('#sinHoras').textContent = fechaSel ? (hs.length ? 'Horarios disponibles el ' + fechaLarga(fechaSel) + '.' : 'No quedan horarios ese día.')
+    : (cambio ? 'No hay otros horarios disponibles por ahora. Escribinos por WhatsApp para buscar un espacio.' : 'No hay horarios disponibles para esa combinación de servicios. Probá con menos servicios o escribinos.');
+}
+
+$('#dias').addEventListener('click', e => { const b = e.target.closest('.dia'); if (b && !b.disabled) { fechaSel = b.dataset.f; horaSel = null; pintarHoras(); } });
+$('#horas').addEventListener('click', e => { const b = e.target.closest('.hora'); if (b) { horaSel = +b.dataset.m; if (cambio) confirmarCambio(); else ir(3); } });
+
+/* ---------- paso 3: datos ---------- */
+function filasCita(c) {
+  const ini = aMin(c.inicio);
+  return '<dl><dt>Día</dt><dd>' + esc(fechaLarga(c.fecha)) + '</dd>' +
+    '<dt>Hora</dt><dd>' + hora12(ini) + ' – ' + hora12(ini + c.duracion) + ' (' + esc(durTxt(c.duracion)) + ')</dd>' +
+    '<dt>Servicios</dt><dd>' + c.servicios.map(s => esc(s.nombre) + ' · ' + cs(s.precio)).join('<br>') + '</dd>' +
+    (c.cupon ? '<dt>Cupón</dt><dd>' + esc(c.cupon) + ' · ' + c.cuponPct + ' % de descuento</dd>' : '') +
+    '<dt>Total</dt><dd>' + (c.cupon ? '<s class="nota">' + cs(c.total) + '</s> ' : '') + cs(neto(c)) + ' <span class="nota">(' + us(neto(c)) + ')</span></dd></dl>';
+}
+
+const anticipoDe = c => Math.round(neto(c) * (Number(cfg.anticipoPct) || 0)) / 100;
+const neto = c => (c.cupon ? Math.round(c.total * (100 - c.cuponPct)) / 100 : c.total);
+
+function pintarResumen3() {
+  const t = totales();
+  $('#resumen3').innerHTML = filasCita({ fecha: fechaSel, inicio: aHora(horaSel), duracion: t.dur, servicios: t.lista, total: t.total,
+    cupon: cuponOk ? cuponOk.codigo : '', cuponPct: cuponOk ? cuponOk.porcentaje : 0 });
+  const ant = anticipoDe({ total: t.total, cupon: cuponOk ? cuponOk.codigo : '', cuponPct: cuponOk ? cuponOk.porcentaje : 0 });
+  $('#anticipoNota').textContent = ant > 0 ? 'Para confirmar tu cita se pide un anticipo de ' + cs(ant) + ' (' + cfg.anticipoPct + ' %).' + (cfg.anticipoInfo ? '\n' + cfg.anticipoInfo : '') : '';
+  const yo = cargar('sal_yo', {});
+  if (!$('#cliente').value) $('#cliente').value = yo.cliente || '';
+  if (!$('#telefono').value) $('#telefono').value = yo.telefono || '';
+}
+
+function textoCita(c) {
+  const ini = aMin(c.inicio);
+  return 'Fecha: ' + fechaLarga(c.fecha) + '\nHora: ' + hora12(ini) + ' – ' + hora12(ini + c.duracion) + ' (' + durTxt(c.duracion) + ')\nServicios:\n' +
+    c.servicios.map(s => '• ' + s.nombre + ' — ' + cs(s.precio)).join('\n') +
+    (c.cupon ? '\nSubtotal: ' + cs(c.total) + '\nCupón ' + c.cupon + ': ' + c.cuponPct + ' % de descuento' : '') + '\nTotal: ' + cs(neto(c)) + ' (' + us(neto(c)) + ')';
+}
+
+function mensajeSolicitud(c) {
+  const admin = new URL('admin.html', paginaBase()).href;
+  return '*Nueva solicitud de cita*\nClienta: ' + c.cliente + '\nTeléfono: ' + c.telefono + '\n' + textoCita(c) +
+    (c.nota ? '\nNota: ' + c.nota : '') + (anticipoDe(c) > 0 && !c.anticipo ? '\nAnticipo para confirmar: ' + cs(anticipoDe(c)) : '') +
+    '\n\n✅ Aprobar:\n' + admin + '?accion=aprobar&cita=' + c.id +
+    '\n\n❌ Rechazar:\n' + admin + '?accion=rechazar&cita=' + c.id;
+}
+
+$('#form').addEventListener('submit', async e => {
+  e.preventDefault();
+  const b = $('#btnReservar'); b.disabled = true; b.textContent = 'Enviando…'; $('#error3').textContent = '';
+  try {
+    const r = await api('reservar', { cliente: $('#cliente').value, telefono: $('#telefono').value, nota: $('#notaC').value,
+      fecha: fechaSel, inicio: aHora(horaSel), servicios: elegidos, web: $('#web').value,
+      cupon: $('#cupon').value.trim(),
+      cumple: $('#cumpleMes').value && $('#cumpleDia').value ? $('#cumpleMes').value + '-' + $('#cumpleDia').value : '' });
+    if (!r.cita) throw new Error('No se pudo registrar la cita');
+    guardar('sal_yo', { cliente: $('#cliente').value, telefono: $('#telefono').value });
+    guardar('sal_citas', cargar('sal_citas', []).concat({ codigo: r.cita.codigo, fecha: r.cita.fecha, inicio: r.cita.inicio }).slice(-8));
+    history.replaceState(null, '', '?cita=' + r.cita.codigo);
+    pintarCita(r.cita, true);
+    if (cfg.whatsapp) setTimeout(() => { location.href = waLink(cfg.whatsapp, mensajeSolicitud(r.cita)); }, 900);
+  } catch (err) {
+    $('#error3').textContent = err.message;
+    if (/ocupado|disponible/.test(err.message)) { try { D = Object.assign(D, await api('inicio', { fotoVer: cfg.fotoVer })); } catch (x) {} }
+  }
+  b.disabled = false; b.textContent = 'Solicitar cita';
+});
+
+async function aplicarCupon() {
+  const cod = $('#cupon').value.trim(), msg = $('#cuponMsg');
+  cuponOk = null;
+  if (cod) {
+    msg.textContent = 'Comprobando…';
+    try { cuponOk = await api('validarCupon', { codigo: cod }); msg.textContent = 'Cupón aplicado: ' + cuponOk.porcentaje + ' % de descuento.'; }
+    catch (e) { msg.textContent = e.message; }
+  } else msg.textContent = '';
+  pintarResumen3();
+}
+$('#btnCupon').onclick = aplicarCupon;
+$('#cupon').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); aplicarCupon(); } });   // Enter aplica el cupón, no envía la reserva
+$('#cupon').addEventListener('input', () => { if (cuponOk) { cuponOk = null; $('#cuponMsg').textContent = ''; pintarResumen3(); } });
+
+/* ---------- mi cita ---------- */
+const TEXTO_ESTADO = {
+  pendiente: ['Pendiente de aprobación', 'El salón todavía no la ha aprobado. Te avisarán por WhatsApp.'],
+  aprobada: ['Aprobada', '¡Tu cita está confirmada! Te esperamos.'],
+  rechazada: ['Rechazada', 'El salón no pudo aceptar esta cita.'],
+  cancelada: ['Cancelada', 'Esta cita fue cancelada.'],
+  facturada: ['Atendida', '¡Gracias por tu visita!'],
+  no_asistio: ['No asististe', 'Esta cita quedó registrada como no asistida.']
+};
+
+async function verCita(codigo) {
+  ocultarPasos();
+  $('#vistaCita').classList.remove('oculto');
+  $('#vistaCita').innerHTML = '<p class="nota">Buscando tu cita…</p>';
+  try { pintarCita((await api('miCita', { codigo })).cita, false); }
+  catch (e) { $('#vistaCita').innerHTML = '<div class="tarjeta"><p class="error">' + esc(e.message) + '</p></div><a class="btn" href="' + esc(paginaBase()) + '">Hacer una reserva</a>'; }
+}
+
+function pintarCita(c, nueva) {
+  ocultarPasos();
+  const v = $('#vistaCita'); v.classList.remove('oculto');
+  const t = TEXTO_ESTADO[c.estado] || [c.estado, ''];
+  const activa = c.estado === 'pendiente' || c.estado === 'aprobada';
+  const futura = c.fecha > D.hoy || (c.fecha === D.hoy && aMin(c.inicio) > D.ahoraMin);
+  v.innerHTML = '<div class="tarjeta"><span class="insignia ' + esc(c.estado) + '">' + esc(t[0]) + '</span>' +
+    '<p>' + (nueva ? '<b>¡Solicitud registrada, ' + esc(c.cliente.split(' ')[0]) + '!</b> ' : '') + esc(t[1]) +
+    (c.motivo && !activa ? ' <span class="nota">' + esc(c.motivo) + '</span>' : '') + '</p>' + filasCita(c) +
+    (c.anticipo > 0 ? '<p>Anticipo recibido: <b>' + cs(c.anticipo) + '</b></p>'
+      : (activa && anticipoDe(c) > 0 ? '<p style="white-space:pre-line">Para confirmar se pide un anticipo de <b>' + cs(anticipoDe(c)) + '</b>.' + (cfg.anticipoInfo ? '\n' + esc(cfg.anticipoInfo) : '') + '</p>' : '')) +
+    '<p class="nota">Código de tu cita: <b>' + esc(c.codigo) + '</b></p></div>' + sellosHtml(c) +
+    (c.estado === 'pendiente' && cfg.whatsapp ? '<a class="btn wa" id="btnWa" href="' + esc(waLink(cfg.whatsapp, mensajeSolicitud(c))) + '">Enviar solicitud por WhatsApp</a>' +
+      (nueva ? '<p class="nota">Se abrirá WhatsApp con tu solicitud lista: solo tocá enviar.</p>' : '') : '') +
+    (c.estado === 'aprobada' && futura ? '<button class="btn" id="btnAlarma">Agregar a mi calendario con alarma</button><p class="nota">Se abre el calendario de tu teléfono (Android o iPhone): al guardar el evento, te avisará ' + minutosTxt(Number(cfg.alarmaClienta) || 60) + ' antes de la cita.</p>' : '') +
+    (activa && futura ? '<button class="btn sec" id="btnCambiar">Cambiar fecha u hora</button><button class="btn peligro" id="btnCancelar">Cancelar mi cita</button>' : '') +
+    '<p class="error" id="errorCita" role="alert"></p>' +
+    '<a class="btn sec" href="' + esc(paginaBase()) + '">Hacer otra reserva</a>';
+  const ba = $('#btnAlarma');
+  if (ba) ba.onclick = () => descargarIcs('cita-' + c.codigo + '.ics', archivoIcs([c], Number(cfg.alarmaClienta) || 60, () => 'Cita en ' + (cfg.nombre || 'el salón')));
+  const bm = $('#btnCambiar');
+  if (bm) bm.onclick = () => { cambio = c; fechaSel = null; horaSel = null; ir(2); };
+  const bc = $('#btnCancelar');
+  if (bc) bc.onclick = async () => {
+    if (!confirm('¿Cancelar tu cita del ' + fechaLarga(c.fecha) + '?')) return;
+    bc.disabled = true; bc.textContent = 'Cancelando…';
+    try {
+      const r = await api('cancelarCliente', { codigo: c.codigo });
+      pintarCita(r.cita, false);
+      if (cfg.whatsapp) {
+        const msg = '*Cancelación de cita*\nHola, soy ' + c.cliente + '. Cancelé mi cita:\n' + textoCita(c) + '\nCódigo: ' + c.codigo;
+        $('#errorCita').insertAdjacentHTML('beforebegin', '<a class="btn wa" href="' + esc(waLink(cfg.whatsapp, msg)) + '">Avisar al salón por WhatsApp</a>');
+        setTimeout(() => { location.href = waLink(cfg.whatsapp, msg); }, 900);
+      }
+    } catch (e) { $('#errorCita').textContent = e.message; bc.disabled = false; bc.textContent = 'Cancelar mi cita'; }
+  };
+  window.scrollTo(0, 0);
+}
+
+async function confirmarCambio() {
+  const c = cambio;
+  if (!confirm('¿Cambiar tu cita al ' + fechaLarga(fechaSel) + ' a las ' + hora12(horaSel) + '? El salón tendrá que aprobarla de nuevo.')) { horaSel = null; pintarHoras(); return; }
+  try {
+    const r = await api('reprogramarCliente', { codigo: c.codigo, fecha: fechaSel, inicio: aHora(horaSel) });
+    cambio = null;
+    pintarCita(r.cita, false);
+    if (cfg.whatsapp) {
+      const msg = mensajeSolicitud(r.cita).replace('*Nueva solicitud de cita*', '*Cambio de fecha de una cita*');
+      setTimeout(() => { location.href = waLink(cfg.whatsapp, msg); }, 900);
+    }
+  } catch (e) {
+    alert(e.message);
+    try { D = Object.assign(D, await api('inicio', { fotoVer: cfg.fotoVer })); } catch (x) {}
+    horaSel = null; pintarDias();
+  }
+}
+
+/** Tarjeta de fidelidad: sellos ganados y premio, si el salón tiene el programa activo. */
+function sellosHtml(c) {
+  const cada = Number(cfg.fidelidadCada) || 0;
+  if (!cada || c.visitas === undefined) return '';
+  const tiene = c.visitas % cada;
+  return '<div class="tarjeta"><b>Tarjeta de fidelidad</b><p class="sellos" aria-label="' + tiene + ' de ' + cada + ' sellos">' + '●'.repeat(tiene) + '○'.repeat(cada - tiene) + '</p>' +
+    '<p class="nota" style="margin:0">' + (tiene === cada - 1 ? '¡En tu próxima visita cobrada te toca el premio!' : 'Llevás ' + tiene + ' de ' + cada + ' sellos.') +
+    (cfg.fidelidadPremio ? ' Premio: ' + esc(cfg.fidelidadPremio) + '.' : '') + '</p></div>';
+}
+
+function pintarMisCitas() {
+  const l = cargar('sal_citas', []).filter(c => c.fecha >= D.hoy);
+  $('#misCitas').innerHTML = l.map(c => '<a class="btn sec" href="?cita=' + esc(c.codigo) + '">Ver mi cita del ' +
+    esc(fechaLarga(c.fecha)) + ', ' + hora12(aMin(c.inicio)) + '</a>').join('');
+}
+
+/* ---------- navegación ---------- */
+function ocultarPasos() {
+  ['#paso1', '#paso2', '#paso3', '#vistaCita'].forEach(s => $(s).classList.add('oculto'));
+  $('#barra').classList.add('oculto');
+}
+function ir(n) {
+  ocultarPasos();
+  $('#paso' + n).classList.remove('oculto');
+  if (n === 1) pintarBarra();
+  if (n === 2) pintarDias();
+  if (n === 3) pintarResumen3();
+  window.scrollTo(0, 0);
+}
+$('#btnSeguir').onclick = () => ir(2);
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-ir]'); if (!b) return;
+  if (cambio) { const c = cambio; cambio = null; pintarCita(c, false); } else ir(+b.dataset.ir);
+});
+
+$('#cumpleDia').innerHTML = '<option value="">Día</option>' + Array.from({ length: 31 }, (_, i) => '<option value="' + String(i + 1).padStart(2, '0') + '">' + (i + 1) + '</option>').join('');
+$('#cumpleMes').innerHTML = '<option value="">Mes</option>' + ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre']
+  .map((m, i) => '<option value="' + String(i + 1).padStart(2, '0') + '">' + m + '</option>').join('');
+
+/* ---------- instalar como app ---------- */
+let instalador = null;
+if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); instalador = e; mostrarInstalar(); });
+window.addEventListener('appinstalled', () => { instalador = null; mostrarInstalar(); });
+async function instalarApp() { if (!instalador) return; instalador.prompt(); await instalador.userChoice; instalador = null; mostrarInstalar(); }
+function mostrarInstalar() { $('#btnInstalar').classList.toggle('oculto', !instalador); }
+$('#btnInstalar').onclick = instalarApp;
+
+iniciar();
+</script>
+</body>
+</html>
