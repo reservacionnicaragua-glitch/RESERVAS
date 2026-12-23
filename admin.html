@@ -84,7 +84,15 @@
   .insignia.rechazada, .insignia.cancelada, .insignia.no_asistio { background: var(--mal); }
   #cumples { margin-top: 14px; }
   .cumple { padding: 11px 14px; border-radius: var(--radio); background: var(--nude); margin-top: 8px; display: flex; gap: 10px; align-items: center; }
-  .prod { display: grid; grid-template-columns: 1fr 78px; gap: 8px; align-items: center; margin-bottom: 6px; }
+  .prod { display: grid; grid-template-columns: minmax(0, 1fr) 78px; gap: 8px; align-items: center; margin-bottom: 6px; }
+  .pfoto { display: flex; gap: 12px; align-items: center; margin: 10px 0; }
+  .pfoto img, .pfoto .hueco { width: 84px; height: 84px; object-fit: cover; border: 1px solid var(--linea); border-radius: 4px; flex: none; }
+  .pfoto .hueco { display: grid; place-items: center; color: var(--gris); font-size: .8rem; text-align: center; }
+  .etq { display: inline-block; padding: 0 6px; border: 1px solid var(--linea); border-radius: 2px; font-size: .78rem; font-weight: 600; vertical-align: 1px; }
+  .tabla-ancha { overflow-x: auto; }
+  .busca { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
+  .busca-fechas { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; margin-top: 8px; }
+  .busca-fechas input, .busca input { min-width: 0; }
   .cuenta { background: color-mix(in srgb, var(--nude) 55%, var(--fondo)); border-radius: var(--radio); padding: 13px 14px; margin-top: 12px; }
   .cuenta div { display: flex; justify-content: space-between; gap: 10px; padding: 2px 0; }
   .cuenta div > :last-child { white-space: nowrap; text-align: right; font-variant-numeric: tabular-nums; }
@@ -244,6 +252,10 @@
     <h2>Caja del día</h2>
     <input type="date" id="fechaCaja" aria-label="Día de la caja">
     <div id="cajaDia"></div>
+    <h2>Buscar recibos</h2>
+    <form class="busca" id="formRecibos"><input id="rTexto" maxlength="60" placeholder="Número, nombre o teléfono" aria-label="Número de recibo, nombre o teléfono"><button class="pri">Buscar</button></form>
+    <div class="busca-fechas"><div><label for="rDesde">Desde</label><input type="date" id="rDesde"></div><div><label for="rHasta">Hasta</label><input type="date" id="rHasta"></div></div>
+    <div id="recibosLista"><p class="gris">Deje todo vacío y toque Buscar para ver los recibos del último mes.</p></div>
     <h2>Cuentas por cobrar</h2>
     <div id="creditos"></div>
     <h2>Ingresos y gastos del mes</h2>
@@ -277,7 +289,7 @@ const esc = t => String(t == null ? '' : t).replace(/[&<>"']/g, c => ({ '&': '&a
 const guardar = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
 const cargar = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } };
 
-const VERSION_PAGINA = '2.5';            // debe coincidir con VERSION de Code.gs
+const VERSION_PAGINA = '2.6';            // debe coincidir con VERSION de Code.gs
 let TOKEN = cargar('sal_token', ''), P = null, cfg = {}, fotoSalon = '', fechaAg = '', pendienteUrl = null;
 const DIAS = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
 const NOMBRE_ESTADO = { pendiente: 'Pendiente', aprobada: 'Aprobada', rechazada: 'Rechazada', cancelada: 'Cancelada', facturada: 'Cobrada', no_asistio: 'No asistió', venta: 'Venta sin cita' };
@@ -730,24 +742,47 @@ const acciones = {
 
   /* ----- productos ----- */
   producto: id => {
-    const x = P.productos.find(q => q.id === id) || { id: '', nombre: '', categoria: '', precio: '', existencia: '', activo: true };
+    const x = P.productos.find(q => q.id === id) || { id: '', nombre: '', categoria: '', precio: '', existencia: '', activo: true, visible: false, descripcion: '', combo: [], foto: '' };
+    const esCombo = piezas(x).length > 0, sueltos = P.productos.filter(q => !piezas(q).length && q.id !== x.id);
+    const enCombo = P.productos.find(q => piezas(q).some(z => z.id === x.id));
     abrirModal(cabModal(x.id ? 'Editar producto' : 'Nuevo producto') +
       '<label for="pNombre">Nombre</label><input id="pNombre" maxlength="80" value="' + esc(x.nombre) + '">' +
-      '<label for="pCat">Categoría (opcional)</label><input id="pCat" maxlength="40" value="' + esc(x.categoria) + '">' +
       '<div class="dos"><div><label for="pPrecio">Precio (C$)</label><input id="pPrecio" inputmode="decimal" value="' + esc(x.precio) + '"></div>' +
-      '<div><label for="pExist">Existencia</label><input id="pExist" inputmode="numeric" value="' + esc(x.existencia) + '"></div></div>' +
-      '<div class="dos"><div><label for="pCosto">Costo por unidad (C$)</label><input id="pCosto" inputmode="decimal" value="' + esc(x.costo || '') + '"></div>' +
-      '<div><label for="pMin">Avisar si quedan</label><input id="pMin" inputmode="numeric" placeholder="0 = no avisar" value="' + esc(x.minimo || '') + '"></div></div>' +
+      '<div><label for="pCat">Categoría (opcional)</label><input id="pCat" maxlength="40" value="' + esc(x.categoria) + '"></div></div>' +
+      '<label for="pDesc">Descripción para la clienta (opcional)</label><input id="pDesc" maxlength="160" value="' + esc(x.descripcion) + '">' +
+      (sueltos.length >= 1 && !enCombo ? '<label style="font-weight:400"><input type="checkbox" id="pEsCombo"' + (esCombo ? ' checked' : '') + '> Es un combo de productos</label>' : '') +
+      '<div id="pComboCaja"' + (esCombo ? '' : ' class="oculto"') + '><p class="gris" style="margin:4px 0 8px">Escriba cuántas unidades de cada producto lleva el combo. Al venderlo se descuenta cada uno del inventario.</p>' +
+        sueltos.map(q => { const z = piezas(x).find(k => k.id === q.id);
+          return '<div class="prod"><label for="pz' + esc(q.id) + '" style="font-weight:400;margin:0">' + esc(q.nombre) + ' <span class="gris">· ' + cs(q.precio) + ' · quedan ' + q.existencia + '</span></label>' +
+            '<input class="pPieza" id="pz' + esc(q.id) + '" data-id="' + esc(q.id) + '" data-precio="' + q.precio + '" type="number" min="0" max="99" inputmode="numeric" placeholder="0" value="' + (z ? z.cantidad : '') + '"></div>'; }).join('') +
+        '<p class="gris" id="pComboSuma" style="margin:4px 0 0"></p></div>' +
+      '<div id="pSueltoCaja"' + (esCombo ? ' class="oculto"' : '') + '><div class="dos"><div><label for="pExist">Existencia</label><input id="pExist" inputmode="numeric" value="' + esc(esCombo ? '' : x.existencia) + '"></div>' +
+      '<div><label for="pCosto">Costo por unidad (C$)</label><input id="pCosto" inputmode="decimal" value="' + esc(esCombo ? '' : (x.costo || '')) + '"></div></div>' +
+      '<label for="pMin">Avisar si quedan</label><input id="pMin" inputmode="numeric" placeholder="0 = no avisar" value="' + esc(x.minimo || '') + '">' +
+      (enCombo ? '<p class="gris" style="margin:6px 0 0">Forma parte del combo ' + esc(enCombo.nombre) + '.</p>' : '') + '</div>' +
       '<label style="font-weight:400"><input type="checkbox" id="pActivo"' + (x.activo ? ' checked' : '') + '> En venta</label>' +
+      '<label style="font-weight:400"><input type="checkbox" id="pVisible"' + (x.visible ? ' checked' : '') + '> Mostrar en la página de reservas</label>' +
+      (x.id ? '<div class="pfoto"><span id="pFotoVista">' + (x.foto ? '<span class="hueco">Cargando…</span>' : '<span class="hueco">Sin foto</span>') + '</span><div style="flex:1;display:grid;gap:6px">' +
+          '<label class="b ancho" style="margin:0">' + (x.foto ? 'Cambiar foto' : 'Subir foto') + '<input type="file" id="pFoto" data-id="' + esc(x.id) + '" accept="image/*" class="oculto"></label>' +
+          (x.foto ? '<button class="ancho" data-acc="quitarFotoProducto" data-id="' + esc(x.id) + '">Quitar foto</button>' : '') + '</div></div>'
+        : '<p class="gris">Guarde el producto y vuelva a abrirlo para ponerle foto.</p>') +
       '<button class="pri ancho" data-acc="guardarProducto" data-id="' + esc(x.id) + '">Guardar producto</button>' +
-      (x.id ? '<button class="ancho" data-acc="entrada" data-id="' + esc(x.id) + '">Entrada de mercadería</button><button class="mal ancho" data-acc="eliminarProducto" data-id="' + esc(x.id) + '">Eliminar producto</button>' : ''));
+      (x.id ? (esCombo ? '' : '<button class="ancho" data-acc="entrada" data-id="' + esc(x.id) + '">Entrada de mercadería</button>') + '<button class="mal ancho" data-acc="eliminarProducto" data-id="' + esc(x.id) + '">Eliminar producto</button>' : ''));
+    sumaCombo();
+    if (x.foto) api('fotoCompleta', { clave: 'm:P:' + x.id + ':' + x.foto }).then(r => r.datos ? r : api('fotoCompleta', { clave: 'P:' + x.id + ':' + x.foto })).then(r => {
+      const v = $('#pFotoVista'); if (v && r.datos && $('#pFoto') && $('#pFoto').dataset.id === x.id) v.innerHTML = '<img alt="Foto de ' + esc(x.nombre) + '" src="' + esc(r.datos) + '">';
+    }).catch(() => {});
   },
   guardarProducto: (id, b) => hacer(b, async () => {
-    P.productos = (await api('guardarProducto', { id, nombre: $('#pNombre').value, categoria: $('#pCat').value, precio: $('#pPrecio').value,
-      existencia: $('#pExist').value, costo: $('#pCosto').value, minimo: $('#pMin').value, activo: $('#pActivo').checked })).productos;
+    const esCombo = $('#pEsCombo') && $('#pEsCombo').checked;
+    const combo = esCombo ? [...document.querySelectorAll('.pPieza')].map(i => ({ id: i.dataset.id, cantidad: Math.round(numero(i.value)) })).filter(z => z.cantidad > 0) : [];
+    if (esCombo && !combo.length) throw new Error('Escriba cuántas unidades lleva el combo, o desmarque «Es un combo»');
+    P.productos = (await api('guardarProducto', { id, nombre: $('#pNombre').value, categoria: $('#pCat').value, precio: $('#pPrecio').value, descripcion: $('#pDesc').value,
+      existencia: $('#pExist').value, costo: $('#pCosto').value, minimo: $('#pMin').value, activo: $('#pActivo').checked, visible: $('#pVisible').checked, combo })).productos;
     pintarTodo();
-    pintarProductos(); cerrarModal(); toast('Producto guardado');
+    pintarProductos(); cerrarModal(); toast(esCombo ? 'Combo guardado' : 'Producto guardado');
   }),
+  quitarFotoProducto: (id, b) => hacer(b, async () => { P.productos = (await api('guardarFotoProducto', { id, datos: '' })).productos; pintarProductos(); acciones.producto(id); toast('Foto quitada'); }),
   eliminarProducto: (id, b) => {
     if (!confirm('¿Eliminar este producto? Los recibos ya hechos no cambian.')) return;
     return hacer(b, async () => { P.productos = (await api('eliminarProducto', { id })).productos; pintarProductos(); cerrarModal(); });
@@ -1022,7 +1057,7 @@ function pintarCobro() {
         '<h3>Servicios</h3>' + P.servicios.filter(x => x.activo).map(x => '<label style="font-weight:400;margin:6px 0"><input type="checkbox" class="vSrv" value="' + esc(x.id) + '"' +
           (cobro.servicios.includes(x.id) ? ' checked' : '') + '> ' + esc(x.nombre) + ' <span class="gris">· ' + cs(x.precio) + '</span></label>').join('')) +
     (prods.length ? '<h3>Productos</h3>' + prods.map(x => '<div class="prod"><label for="vp' + esc(x.id) + '" style="font-weight:400;margin:0">' + esc(x.nombre) + ' <span class="gris">· ' + cs(x.precio) +
-      ' · quedan ' + x.existencia + '</span></label><input class="vProd" id="vp' + esc(x.id) + '" data-id="' + esc(x.id) + '" type="number" min="0" max="' + x.existencia + '" inputmode="numeric" placeholder="0" value="' +
+      (piezas(x).length ? ' · combo, alcanza para ' : ' · quedan ') + x.existencia + '</span></label><input class="vProd" id="vp' + esc(x.id) + '" data-id="' + esc(x.id) + '" type="number" min="0" max="' + x.existencia + '" inputmode="numeric" placeholder="0" value="' +
       esc(cobro.productos[x.id] || '') + '"></div>').join('') : '') +
     (c && tocaPremio(c) ? '<div class="cumple" style="margin-top:12px">' + ico('estrella') + '<span style="flex:1"><b>Premio de fidelidad</b>: es su visita N.º ' + ((c.visitas || 0) + 1) + '.' + (cfg.fidelidadPremio ? ' ' + esc(cfg.fidelidadPremio) : '') + '</span>' +
       (cobro.premio ? '<b>Aplicado</b>' : '<button data-acc="premio">Aplicar</button>') + '</div>' : '') +
@@ -1074,7 +1109,8 @@ async function dibujarRecibo(f) {
   y += 30; txt((f.citaId ? 'Clienta: ' : 'Cliente: ') + f.cliente, M, 20, 400);
   y += 24; linea();
   f.servicios.forEach(s => { y += 36; par(s.nombre, cs(s.precio), 21, 400); });
-  (f.productos || []).forEach(x => { y += 36; par(x.cantidad + ' × ' + x.nombre, cs(x.precio * x.cantidad), 21, 400); });
+  (f.productos || []).forEach(x => { y += 36; par(x.cantidad + ' × ' + x.nombre, cs(x.precio * x.cantidad), 21, 400);
+    if (x.combo && x.combo.length) { y += 24; g.font = '400 16px ' + fuente; txt(corta('Incluye: ' + piezas(x).map(z => (z.cantidad > 1 ? z.cantidad + ' × ' : '') + z.nombre).join(', '), W - 2 * M), M, 16, 400, '#766c7a'); } });
   y += 22; linea();
   if (f.descuento > 0) {
     y += 34; par('Subtotal', cs(f.subtotal), 20, 400);
@@ -1155,7 +1191,7 @@ function reducir(archivo, max, calidad) {
 
 function editarServicio(id) {
   const s = P.servicios.find(x => x.id === id) || { id: '', nombre: '', categoria: '', descripcion: '', precioBase: '', duracion: 60, activo: true, orden: '', fotos: [], precioOferta: 0, ofertaHasta: '', combo: [] };
-  const simples = P.servicios.filter(x => x.id !== s.id && !x.combo.length);
+  const simples = P.servicios.filter(x => x.id !== s.id && !piezas(x).length);
   const cats = [...new Set(P.servicios.map(x => x.categoria))];
   abrirModal(cabModal(s.id ? 'Editar servicio' : 'Nuevo servicio') +
     '<label>Nombre</label><input id="sNombre" maxlength="80" value="' + esc(s.nombre) + '">' +
@@ -1211,8 +1247,9 @@ async function pintarFotosSrv(id) {
 
 function pintarProductos() {
   $('#listaProductos').innerHTML = P.productos.map(x => '<div class="fila" style="display:flex;gap:10px;align-items:center' + (x.activo ? '' : ';opacity:.55') + '"><div style="flex:1"><b>' +
-    esc(x.nombre) + '</b><br><span class="gris">' + cs(x.precio) + ' · ' + (x.existencia > 0 ? 'quedan ' + x.existencia + (x.bajo ? ' <b style="color:var(--aviso)">· existencia baja</b>' : '') : '<b style="color:var(--mal)">agotado</b>') +
-    (x.categoria ? ' · ' + esc(x.categoria) : '') + (x.activo ? '' : ' · fuera de venta') + '</span></div><button data-acc="producto" data-id="' + esc(x.id) + '">Editar</button></div>').join('') ||
+    esc(x.nombre) + '</b>' + (piezas(x).length ? ' <span class="etq">Combo</span>' : '') + '<br><span class="gris">' + cs(x.precio) + ' · ' + (x.existencia > 0 ? (piezas(x).length ? 'alcanza para ' : 'quedan ') + x.existencia + (x.bajo ? ' <b style="color:var(--aviso)">· existencia baja</b>' : '') : '<b style="color:var(--mal)">agotado</b>') +
+    (x.categoria ? ' · ' + esc(x.categoria) : '') + (x.activo ? '' : ' · fuera de venta') + (x.visible && x.activo ? ' · en la página' : '') +
+    (piezas(x).length ? '<br>' + esc(piezas(x).map(z => (z.cantidad > 1 ? z.cantidad + ' × ' : '') + z.nombre).join(' + ')) : '') + '</span></div><button data-acc="producto" data-id="' + esc(x.id) + '">Editar</button></div>').join('') ||
     '<p class="gris">Todavía no hay productos.</p>';
 }
 
@@ -1344,6 +1381,43 @@ async function mostrarAbono(a) {
     '<button class="ancho" data-acc="cuenta" data-id="' + esc(a.telefono || 'n:' + a.cliente.toLowerCase()) + '">Ver la cuenta</button>');
 }
 
+/* ---------- productos: combo y foto ---------- */
+const piezas = x => x.combo || [];          // con un servidor anterior los productos llegan sin esta lista
+function sumaCombo() {
+  const el = $('#pComboSuma'); if (!el) return;
+  const suma = r2([...document.querySelectorAll('.pPieza')].reduce((t, i) => t + Math.max(0, Math.round(numero(i.value))) * Number(i.dataset.precio), 0));
+  const precio = numero($('#pPrecio').value);
+  el.textContent = suma ? 'Por separado: ' + cs(suma) + (precio > 0 && precio < suma ? ' · la clienta ahorra ' + cs(r2(suma - precio)) : '') : '';
+}
+document.addEventListener('change', async e => {
+  if (e.target.id === 'pEsCombo') { $('#pComboCaja').classList.toggle('oculto', !e.target.checked); $('#pSueltoCaja').classList.toggle('oculto', e.target.checked); sumaCombo(); }
+  if (e.target.id !== 'pFoto' || !e.target.files[0]) return;
+  const id = e.target.dataset.id, archivo = e.target.files[0];
+  toast('Subiendo foto…');
+  try {
+    const datos = await reducir(archivo, 800, 0.72);
+    P.productos = (await api('guardarFotoProducto', { id, datos, mini: await reducir(datos, 480, 0.7) })).productos;
+    pintarProductos(); if ($('#pFoto') && $('#pFoto').dataset.id === id) acciones.producto(id); toast('Foto guardada');
+  } catch (err) { toast(err.message); }
+});
+document.addEventListener('input', e => { if (e.target.classList && (e.target.classList.contains('pPieza') || e.target.id === 'pPrecio')) sumaCombo(); });
+
+/* ---------- buscador de recibos ---------- */
+async function buscarRecibos() {
+  const el = $('#recibosLista');
+  el.innerHTML = '<p class="gris">Buscando…</p>';
+  try {
+    const r = await api('recibos', { texto: $('#rTexto').value, desde: $('#rDesde').value, hasta: $('#rHasta').value });
+    el.innerHTML = r.recibos.length
+      ? r.recibos.map(x => '<div class="fila" style="display:flex;gap:10px;align-items:center' + (x.anulada ? ';opacity:.55' : '') + '"><span style="flex:1;min-width:0"><b>N.º ' + esc(x.numero) + '</b> · ' + esc(x.cliente) +
+          '<br><span class="gris">' + esc(x.fechaHora) + ' · ' + cs(x.total) + (x.anulada ? ' · ANULADO' : '') + (x.saldo > 0 && !x.anulada ? ' · debe ' + cs(x.saldo) : '') + '</span></span><button data-acc="recibo" data-id="' + esc(x.id) + '">Ver</button></div>').join('') +
+        (r.total > r.recibos.length ? '<p class="gris">Se muestran los ' + r.recibos.length + ' más recientes de ' + r.total + '. Escriba un nombre o acorte las fechas para ver menos.</p>' : '')
+      : '<p class="gris">No hay recibos con esos datos.</p>';
+  } catch (e) { el.innerHTML = '<p class="gris">' + esc(e.message) + '</p>'; }
+}
+$('#formRecibos').addEventListener('submit', e => { e.preventDefault(); buscarRecibos(); });
+$('#rDesde').addEventListener('change', buscarRecibos); $('#rHasta').addEventListener('change', buscarRecibos);
+
 /* ---------- optimizar fotos subidas antes: se les crea la versión liviana que usa la página ---------- */
 let optimizando = false;
 async function optimizarFotos() {
@@ -1406,8 +1480,8 @@ async function cargarReporte() {
         r.dias.map(d => '<tr><td>' + esc(fechaLarga(d.fecha)) + '</td><td class="d">' + d.cantidad + '</td><td class="d">' + cs(d.total) + '</td></tr>').join('') + '</table>' : '<p class="gris">Sin cobros este mes.</p>') +
       (r.metodos.length ? '<h3>Recibido por forma de pago</h3><table>' + r.metodos.map(m => '<tr><td>' + esc(m.metodo) + '</td><td class="d">' + esc(m.moneda) + ' ' + m2(m.monto) + '</td></tr>').join('') +
         '<tr><td class="gris">Vuelto entregado</td><td class="d gris">' + cs(r.vuelto) + '</td></tr></table>' : '') +
-      (r.servicios.length ? '<h3>Por servicio</h3><table>' + r.servicios.map(s => '<tr><td>' + esc(s.nombre) + '</td><td class="d">' + s.cantidad + '</td><td class="d">' + cs(s.total) + '</td></tr>').join('') + '</table>' : '') +
-      (r.productos.length ? '<h3>Productos vendidos</h3><table>' + r.productos.map(x => '<tr><td>' + esc(x.nombre) + '</td><td class="d">' + x.cantidad + '</td><td class="d">' + cs(x.total) + '</td></tr>').join('') + '</table>' : '') +
+      (r.servicios.length ? '<h3>Servicios más vendidos</h3><table><tr><th>Servicio</th><th class="d">Veces</th><th class="d">Total</th></tr>' + r.servicios.map(s => '<tr><td>' + esc(s.nombre) + '</td><td class="d">' + s.cantidad + '</td><td class="d">' + cs(s.total) + '</td></tr>').join('') + '</table>' : '') +
+      (r.productos.length ? '<h3>Productos más vendidos</h3><div class="tabla-ancha"><table><tr><th>Producto</th><th class="d">Cant.</th><th class="d">Vendido</th><th class="d">Ganancia</th></tr>' + r.productos.map(x => '<tr><td>' + esc(x.nombre) + (x.combo ? ' <span class="etq">Combo</span>' : '') + '</td><td class="d">' + x.cantidad + '</td><td class="d">' + cs(x.total) + '</td><td class="d">' + (x.costo > 0 ? cs(x.ganancia) : '<span class="gris">sin costo</span>') + '</td></tr>').join('') + '</table></div>' : '') +
       (r.ventasProductos ? '<p class="gris">Productos: vendidos ' + cs(r.ventasProductos) + ' · costo ' + cs(r.costoProductos) + ' · utilidad <b>' + cs(r.ventasProductos - r.costoProductos) + '</b></p>' : '') +
       (r.creditoOtorgado || r.abonosMes || r.porCobrar ? '<p class="gris">Crédito: vendido a crédito este mes ' + cs(r.creditoOtorgado) + ' · abonos recibidos ' + cs(r.abonosMes) + ' · <b>por cobrar en total ' + cs(r.porCobrar) + '</b></p>' : '') +
       (r.propinas ? '<p class="gris">Propinas del mes (no cuentan como ingreso): <b>' + cs(r.propinas) + '</b></p>' : '') +

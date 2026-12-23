@@ -113,6 +113,14 @@
   .srv .mini { position: absolute; right: 6px; top: 6px; display: inline-flex; align-items: center; gap: 4px; min-height: 30px; padding: 3px 8px; border: 0; border-radius: 2px;
     background: color-mix(in srgb, var(--tinta) 84%, transparent); color: var(--fondo); font: inherit; font-size: .76rem; cursor: zoom-in; }
   .etq { position: absolute; left: 0; top: var(--e3); z-index: 1; background: var(--tinta); color: var(--fondo); font-size: .74rem; font-weight: 500; padding: 3px 9px; pointer-events: none; }
+  .pcat { display: flex; flex-direction: column; background: var(--tarjeta); border: 1px solid var(--linea); border-radius: var(--radio); overflow: hidden; }
+  .pcat-img { background: var(--nude); display: grid; place-items: center; aspect-ratio: 1; padding: 0; border: 0; width: 100%; color: inherit; font: inherit; }
+  .pcat-img:has(img) { aspect-ratio: auto; display: block; cursor: zoom-in; }
+  .pcat-img img { width: 100%; height: auto; max-height: 420px; object-fit: contain; display: block; }
+  .pcat-img .mono { font-family: var(--titulo); font-style: italic; font-size: 2.2rem; color: color-mix(in srgb, var(--tinta) 38%, var(--nude)); }
+  .pcat .agotado { color: var(--gris); font-size: .82rem; font-weight: 500; }
+  .pcat .consulta { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; margin-top: var(--e2); color: var(--tinta); font-size: .9rem; font-weight: 500; text-decoration: underline; text-underline-offset: 3px; }
+  .pcat .consulta .ico { width: 17px; height: 17px; }
   .srv-cuerpo { display: flex; flex-direction: column; gap: 4px; padding: var(--e3); flex: 1; }
   .srv-nombre { font-weight: 500; font-size: 1rem; line-height: 1.25; margin: 0; }
   .srv-desc { color: var(--gris); font-size: .86rem; margin: 0; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
@@ -245,6 +253,7 @@
   <symbol id="i-izq" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></symbol>
   <symbol id="i-der" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
   <symbol id="i-casa" viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1Z"/></symbol>
+  <symbol id="i-bolsa" viewBox="0 0 24 24"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></symbol>
   <symbol id="i-foto" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21"/></symbol>
   <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
 </svg>
@@ -253,7 +262,7 @@
   <div class="cab-in">
     <a class="marca-sitio" href="#inicio" data-nav><img id="foto" alt=""><span id="nombre"></span></a>
     <nav class="cab-nav" aria-label="Secciones">
-      <a href="#sec-servicios" data-nav>Servicios</a><a href="#galeriaSec" data-nav class="nav-gal oculto">Galería</a><a href="#contacto" data-nav>Contacto</a>
+      <a href="#sec-servicios" data-nav>Servicios</a><a href="#galeriaSec" data-nav class="nav-gal oculto">Galería</a><a href="#productosSec" data-nav class="nav-prod oculto">Productos</a><a href="#contacto" data-nav>Contacto</a>
     </nav>
     <a class="cab-ico oculto" id="waCab" target="_blank" rel="noopener" aria-label="Escribir por WhatsApp"><svg class="ico"><use href="#i-chat"/></svg></a>
     <a class="btn auto" href="#sec-servicios" data-nav id="reservarCab">Reservar</a>
@@ -293,6 +302,12 @@
       <h2>Nuestros trabajos</h2>
       <div class="gal" id="galeria"></div>
       <button class="btn sec oculto" id="masGaleria">Ver más fotos</button>
+    </div>
+
+    <div class="seccion oculto" id="productosSec">
+      <h2>Productos</h2>
+      <p class="nota">Los encontrás en el salón. Escribinos si querés apartar uno.</p>
+      <div class="grilla" id="productos"></div>
     </div>
 
     <div class="seccion" id="contacto">
@@ -371,6 +386,7 @@
   <a href="#inicio" data-nav class="act"><svg class="ico"><use href="#i-casa"/></svg>Inicio</a>
   <a href="#sec-servicios" data-nav><svg class="ico"><use href="#i-cal"/></svg>Reservar</a>
   <a href="#galeriaSec" data-nav class="nav-gal oculto"><svg class="ico"><use href="#i-foto"/></svg>Galería</a>
+  <a href="#productosSec" data-nav class="nav-prod oculto"><svg class="ico"><use href="#i-bolsa"/></svg>Productos</a>
   <a href="#contacto" data-nav><svg class="ico"><use href="#i-pin"/></svg>Contacto</a>
 </nav>
 
@@ -389,7 +405,7 @@ const esc = t => String(t == null ? '' : t).replace(/[&<>"']/g, c => ({ '&': '&a
 const guardar = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
 const cargar = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } };
 
-const VERSION_PAGINA = '2.5';            // debe coincidir con VERSION de Code.gs
+const VERSION_PAGINA = '2.6';            // debe coincidir con VERSION de Code.gs
 let D = null, cfg = {}, elegidos = [], fechaSel = null, horaSel = null, cuponOk = null;
 let cambio = null;                       // cita que la clienta está cambiando de fecha (o null)
 const fotosSrv = {};          // id de servicio -> [dataURL]
@@ -563,7 +579,37 @@ function montar(foto) {
   $('#acepto').required = !!cfg.politica;
   $('#privacidad').textContent = cfg.privacidad || '';
   $('#carga').classList.add('oculto');
+  pintarCatalogo();
 }
+
+/* ---------- vitrina de productos (solo se muestran; la venta es en el salón) ---------- */
+const productoGrande = {};            // id de producto -> foto completa
+function pintarCatalogo() {
+  const lista = D.productos || [];
+  $('#productosSec').classList.toggle('oculto', !lista.length);
+  document.querySelectorAll('.nav-prod').forEach(a => a.classList.toggle('oculto', !lista.length));
+  $('#productos').innerHTML = lista.map(x =>
+    '<article class="pcat">' +
+      '<button type="button" class="pcat-img" data-pimg="' + esc(x.id) + '"' + (x.foto ? ' aria-label="Ver foto de ' + esc(x.nombre) + '"' : ' tabindex="-1" aria-hidden="true"') + '><span class="mono">' + esc(x.nombre.trim().charAt(0).toUpperCase()) + '</span></button>' +
+      '<div class="srv-cuerpo"><p class="srv-nombre">' + esc(x.nombre) + '</p>' +
+        (x.descripcion ? '<p class="srv-desc">' + esc(x.descripcion) + '</p>' : '') +
+        (x.incluye.length ? '<p class="srv-meta">Incluye: ' + esc(x.incluye.join(', ')) + '</p>' : '') +
+        '<div class="srv-pie"><span class="precio">' + (x.porSeparado ? '<s>' + cs(x.porSeparado) + '</s>' : '') + cs(x.precio) + '<small>' + us(x.precio) + '</small></span>' +
+          (x.agotado ? '<span class="agotado">Agotado</span>' : '') + '</div>' +
+        (cfg.whatsapp && !x.agotado ? '<a class="consulta" target="_blank" rel="noopener" href="' + esc(waLink(cfg.whatsapp, 'Hola, me interesa este producto: ' + x.nombre + ' (' + cs(x.precio) + '). ¿Lo tienen disponible?')) + '"><svg class="ico"><use href="#i-chat"/></svg>Consultar</a>' : '') +
+      '</div></article>').join('');
+}
+$('#productos').addEventListener('click', e => {
+  const b = e.target.closest('.pcat-img'), x = b && (D.productos || []).find(q => q.id === b.dataset.pimg);
+  if (!x || !x.foto || !b.querySelector('img')) return;
+  visor = { lista: [productoGrande[x.id] || b.querySelector('img').src], i: 0, nombre: x.nombre, id: '_p' + x.id };
+  pintarVisor(); $('#visor').classList.remove('oculto');
+  if (!productoGrande[x.id]) api('fotoProducto', { id: x.id }).then(r => {
+    if (!r.datos) return;
+    productoGrande[x.id] = r.datos;
+    if (visor.id === '_p' + x.id) { visor.lista = [r.datos]; pintarVisor(); }
+  }).catch(() => {});
+});
 
 async function iniciar() {
   const cache = cargar('sal_foto', {}), codigo = new URLSearchParams(location.search).get('cita');
@@ -616,7 +662,8 @@ const galeriaGrande = {};               // posición en la galería -> foto comp
 const clavesNecesarias = () => {
   const s = D.servicios.filter(x => x.fotos.length).map(x => 'S:' + x.id + ':' + x.fotos[0]);
   let g = []; try { g = JSON.parse(cfg.galeria || '[]'); } catch (e) {}
-  return { s, g: g.slice(0, 8).map(f => 'G:' + f), total: g.length, ids: g };
+  const p = (D.productos || []).filter(x => x.foto).map(x => 'P:' + x.id + ':' + x.foto);
+  return { s, g: g.slice(0, 8).map(f => 'G:' + f), p, total: g.length, ids: g };
 };
 
 function pintarMinis() {
@@ -629,6 +676,10 @@ function pintarMinis() {
       const m = caja.querySelector('.mono'); if (m) m.remove();
       caja.insertAdjacentHTML('afterbegin', '<img class="srv-foto" alt="" decoding="async" src="' + esc(dato) + '">');
     }
+  });
+  (D.productos || []).forEach(x => {
+    const dato = x.foto && minis['P:' + x.id + ':' + x.foto], caja = document.querySelector('.pcat-img[data-pimg="' + CSS.escape(x.id) + '"]');
+    if (dato && caja && !caja.querySelector('img')) caja.innerHTML = '<img alt="" decoding="async" src="' + esc(dato) + '">';
   });
   const lista = galeriaIds.map(f => minis['G:' + f]).filter(Boolean);
   if (lista.length && lista.length >= galeria.length) {
@@ -643,7 +694,7 @@ function pintarMinis() {
 }
 
 async function cargarMiniaturas(deRed) {
-  const n = clavesNecesarias(), todas = n.s.concat(n.g);
+  const n = clavesNecesarias(), todas = n.s.concat(n.g).concat(n.p);
   galeriaTotal = n.total; galeriaIds = n.ids.slice(0, Math.max(8, galeria.length));
   Object.assign(minis, await almacen.leer(todas));
   pintarMinis();
@@ -656,6 +707,7 @@ async function cargarMiniaturas(deRed) {
   const nuevas = {};
   r.servicios.forEach(x => { nuevas['S:' + x.id + ':' + x.foto] = x.datos; });
   r.galeria.forEach(x => { nuevas['G:' + x.id] = x.datos; });
+  (r.productos || []).forEach(x => { nuevas['P:' + x.id + ':' + x.foto] = x.datos; });
   Object.assign(minis, nuevas); almacen.guardar(nuevas);
   galeriaTotal = r.total;
   pintarMinis();
@@ -759,7 +811,7 @@ function pintarVisor() {
       if (visor.id === '_g' && visor.i === i && !$('#visor').classList.contains('oculto')) $('#visorImg').src = galeriaGrande[i];
     }).catch(() => {});
   }
-  $('#visorTxt').textContent = visor.nombre + ', ' + (visor.id === '_g' ? 'foto ' : 'diseño ') + (visor.i + 1) + ' de ' + visor.lista.length;
+  $('#visorTxt').textContent = String(visor.id).indexOf('_p') === 0 ? visor.nombre : visor.nombre + ', ' + (visor.id === '_g' ? 'foto ' : 'diseño ') + (visor.i + 1) + ' de ' + visor.lista.length;
   const uno = visor.lista.length < 2;
   $('#visorAnt').classList.toggle('oculto', uno); $('#visorSig').classList.toggle('oculto', uno);
 }
